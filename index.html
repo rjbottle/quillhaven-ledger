@@ -853,8 +853,13 @@ const COMPS={"Brakka the Shieldmaiden":["brakka",.45,0],"Ivo the Hedge-Wizard":[
 function visibleNpcs(){return CUR.npcs.filter(n=>!(S&&S.comp&&S.comp.name===n.name))}
 function npcAt(x,y){return visibleNpcs().find(n=>n.x===x&&n.y===y)}
 function lairOpen(){const z=CUR.zone;return!!z&&!!S&&(S.quests.some(q=>q.zone===z&&q.tg===ZN[z].boss&&q.got<q.need)||(S.zkills[z]||0)>=4)}
+function unstuck(){if(!CUR||!CUR.spawn)return false;const W=CUR.W,H=CUR.H,seen=new Set(),q=[[CUR.spawn.x,CUR.spawn.y]],R=[];seen.add(wk(CUR.spawn.x,CUR.spawn.y));
+ const ok=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return false;const ch=tileAt(x,y);if(ch==="L"||SOLID.has(ch))return false;return!CUR.warps[wk(x,y)]};
+ while(q.length){const [x,y]=q.shift();R.push([x,y]);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,k=wk(X,Y);if(seen.has(k)||!ok(X,Y))continue;seen.add(k);q.push([X,Y])}}
+ const px=Math.round(PL.px/TS),py=Math.round(PL.py/TS);let best=null,bd=1e9;for(const [x,y] of R){if(x===px&&y===py)continue;if(visibleNpcs().some(n=>n.x===x&&n.y===y))continue;const d=Math.abs(x-px)+Math.abs(y-py);if(d<bd){bd=d;best=[x,y]}}
+ if(!best)best=[CUR.spawn.x,CUR.spawn.y];loadMap(CUR.id,best[0],best[1],PL.d);save();return true}
 function passable(x,y,forNpc){if(x<0||y<0||x>=CUR.W||y>=CUR.H)return false;const ch=tileAt(x,y);
- if(ch==="L")return!forNpc&&lairOpen();if(SOLID.has(ch))return false;
+ if(ch==="L")return!forNpc&&(lairOpen()||(!!CUR.lair&&PL.py+9<(CUR.lair.y+1)*TS));if(SOLID.has(ch))return false;
  const w=CUR.warps[wk(x,y)];if(w&&forNpc)return false;if(w&&w.zone&&!canEnter(w.zone))return false;
  if(CUR.lair&&x===CUR.lair.bx&&y===CUR.lair.by&&!bossLeft(CUR.zone))return false;
  if(visibleNpcs().some(n=>(n.x===x&&n.y===y)||(n.prog<1&&n.fx===x&&n.fy===y)))return false;
@@ -1149,6 +1154,7 @@ function openMenu(){sfx("blip");panel(()=>{const outside=CUR.id==="realm"||!!CUR
  {l:"Status",s:`Attack ${fmt(atk())} · defence ${fmt(def())} · ${S.comp?S.comp.name:"travelling alone"}`,fn:statusPanel},
  {l:"Make camp for the night",s:outside?(CUR.zone?"Heal a quarter of your HP. Something may find you in the dark.":"Heal a quarter of your HP by the road."):"In town, rent a bed at the Drowned Duck instead.",dis:!outside,fn:()=>{closePanel();camp()}},
  ...(CS.conflict?(()=>{let o={};try{o=JSON.parse(CS.conflict)}catch(e){}return[{l:`Load your cloud save (Lv ${o.lvl}, day ${o.day})`,s:"Found on your Claude account. Replaces the game you are playing now.",fn:()=>{closePanel();useCloud()}},{l:"Keep this game instead",s:"Your cloud save will be replaced by this game",fn:()=>{keepLocal();return"This game is now your cloud save."}}]})():[]),
+ {l:"Unstuck",s:"Trapped somewhere? Moves you to the nearest open spot you can walk out from.",fn:()=>{closePanel();unstuck();banner("Unstuck","You find your footing on open ground.")}},
  {l:"Save backup code",s:CS.state==="on"?"Your progress saves to your Claude account automatically and survives game updates. A code is an extra backup.":"Your progress saves in this browser automatically. Copy a code to keep a backup or to carry your hero to another device.",fn:()=>{closePanel();codeBox(false)}},
  {l:`Sound: ${AU.on?"On":"Off"}`,s:"Original chiptune music and effects",fn:toggleSound},
  {l:P&&P.sure?"Really start over? Press again":"Start a new adventure",s:"Your current save will be replaced",fn:()=>{if(!P.sure){P.sure=1;return}P.sure=0;closePanel();newGame();loadMap("town",14,19,3);save();intro()}}]}})}
