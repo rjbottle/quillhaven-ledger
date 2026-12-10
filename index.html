@@ -141,8 +141,12 @@ body.full .choices{bottom:calc(3% + min(28%,170px) + 6px)}
 #cbox div{display:flex;gap:8px;justify-content:flex-end}
 #cbox button{border:2px solid #2a1f16;background:#fff6dc;border-radius:6px;padding:0 1em;min-height:40px;font-weight:700}
 #cbox #cgo{background:var(--wax);color:#fff}
+#cbox #cgo:disabled{opacity:.5}
+#cbox .fbk button.sel{background:var(--wax);color:#fff}
 .ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:middle;flex:none;border-radius:6px;background:#efe0b8;border:2px solid #b9a27a;padding:2px;box-sizing:content-box}
 .ico.t2{border-color:#5a9a5a;background:#e6efd2}.ico.t3{border-color:#4a7ac8;background:#dde8f6}.ico.t4{border-color:#9a5ad0;background:#eadff6}.ico.t5{border-color:#e0a020;background:#fff0c8;box-shadow:0 0 6px #f0c03880}
+.ico.beast{width:36px;height:36px;padding:1px;background:#e9dcb4}
+.drops{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px}.drop{white-space:nowrap}.drop .pc{color:var(--wax);font-weight:700}
 .ico.sm{width:16px;height:16px;padding:1px;border-width:1px;border-radius:4px;margin:0 3px 0 2px;vertical-align:-3px}
 .prow.hasic{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
 #ltoast{position:absolute;right:2%;top:12%;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;z-index:6}
@@ -923,7 +927,7 @@ function cloudQueue(j){CS.pending=j;if(!CS.ref)return;clearTimeout(CS.timer);CS.
 async function cloudPush(){if(!CS.ref||CS.conflict||CS.busy||!CS.pending||CS.pending===CS.pushed)return;const j=CS.pending;CS.busy=true;try{await CS.ref.set({s:j,t:Date.now(),v:1});CS.pushed=j;CS.state="on"}catch(e){CS.state="err"}CS.busy=false;if(CS.pending!==CS.pushed){clearTimeout(CS.timer);CS.timer=setTimeout(cloudPush,3000)}}
 async function cloudInit(){try{if(typeof claude==="undefined"||!claude.use){CS.state="off";if(mode==="title")title();return}
  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!user){CS.state="off";if(mode==="title")title();return}
- const id=await user.id();if(!id){CS.state="off";return}const ref=db.collection("data/users/"+id).doc("quillhaven");
+ const id=await user.id();if(!id){CS.state="off";return}const ref=db.collection("data/users/"+id).doc("quillhaven");CS.db=db;CS.uid=id;
  const snap=await ref.get();CS.ref=ref;CS.state="on";
  let local=null;try{local=localStorage.getItem(KEY)}catch(e){}
  const lt=local?(JSON.parse(local).savedAt||0):0;
@@ -1201,7 +1205,7 @@ $("choices").addEventListener("click",e=>{const b=e.target.closest("[data-o]");i
 function panel(build,onClose){const parent=P;P={build,sel:-1,msg:"",onClose,parent};if(!parent)P.prev=mode;mode="panel";renderPanel();$("veil").classList.add("on")}
 function renderPanel(){const d=P.build();$("panel").classList.toggle("wide",!!P.isMap);P.rows=d.rows;$("ptitle").textContent=d.title;$("pinfo").innerHTML=(P.msg?`<b>${esc(P.msg)}</b>`:"")+(d.info?`<div>${d.info}</div>`:"");
  const sel=d.rows.map((r,i)=>r.fn&&!r.dis?i:-1).filter(i=>i>=0);if(!sel.includes(P.sel))P.sel=sel[0]??-1;
- $("plist").innerHTML=d.rows.map((r,i)=>r.h?`<div class="ph">${r.h}</div>`:`<button class="prow${i===P.sel?" sel":""}${r.dis?" dim":""}${r.ic?" hasic":""}" data-i="${i}" ${r.fn&&!r.dis?"":"disabled"}>${r.ic?icoTag(r.ic):""}<span class="l"><b>${r.l}</b>${r.s?`<small>${r.s}</small>`:""}${r.bar!=null?`<div class="prog"><i style="width:${r.bar}%"></i></div>`:""}</span><span class="r${r.ok?" ok":""}">${r.r||""}</span></button>`).join("")||`<p style="padding:.5em;color:var(--soft)">${d.empty||"Nothing here."}</p>`;
+ $("plist").innerHTML=d.rows.map((r,i)=>r.h?`<div class="ph">${r.h}</div>`:`<button class="prow${i===P.sel?" sel":""}${r.dis?" dim":""}${r.ic||r.img?" hasic":""}" data-i="${i}" ${r.fn&&!r.dis?"":"disabled"}>${r.ic?icoTag(r.ic):""}${r.img?`<img class="ico beast" src="${r.img}" alt="">`:""}<span class="l"><b>${r.l}</b>${r.s?`<small>${r.s}</small>`:""}${r.bar!=null?`<div class="prog"><i style="width:${r.bar}%"></i></div>`:""}</span><span class="r${r.ok?" ok":""}">${r.r||""}</span></button>`).join("")||`<p style="padding:.5em;color:var(--soft)">${d.empty||"Nothing here."}</p>`;
  if(d.after)d.after();const el=$("plist").querySelector(".sel");if(el)el.scrollIntoView({block:"nearest"});hud()}
 function panelAct(i){const r=P.rows[i];if(!r||!r.fn||r.dis)return;P.sel=i;sfx("blip");const me=P;const m=r.fn();if(P===me){if(typeof m==="string")P.msg=m;renderPanel()}}
 function closePanel(){if(!P)return;const cb=P.onClose,par=P.parent;if(par){P=par;renderPanel();return}const pv=P.prev;P=null;$("veil").classList.remove("on");mode=pv==="panel"?"walk":pv||"walk";if(mode==="title")mode="walk";hud();save();cb&&cb()}
@@ -1328,6 +1332,7 @@ function openMenu(){sfx("blip");panel(()=>{const outside=CUR.id==="realm"||!!CUR
  {l:"Status",s:`Attack ${fmt(atk())} · defence ${fmt(def())} · ${S.comp?S.comp.name:"travelling alone"}`,fn:statusPanel},
  {l:"Make camp for the night",s:outside?(CUR.zone?"Heal a quarter of your HP. Something may find you in the dark.":"Heal a quarter of your HP by the road."):"In town, rent a bed at the Drowned Duck instead.",dis:!outside,fn:()=>{closePanel();camp()}},
  ...(CS.conflict?(()=>{let o={};try{o=JSON.parse(CS.conflict)}catch(e){}return[{l:`Load your cloud save (Lv ${o.lvl}, day ${o.day})`,s:"Found on your Claude account. Replaces the game you are playing now.",fn:()=>{closePanel();useCloud()}},{l:"Keep this game instead",s:"Your cloud save will be replaced by this game",fn:()=>{keepLocal();return"This game is now your cloud save."}}]})():[]),
+ {l:"Send feedback",s:"Got an idea or found a bug? Write it here and it goes straight to the game's maker.",fn:()=>{closePanel();fbBox()}},
  {l:"Unstuck",s:"Trapped somewhere? Moves you to the nearest open spot you can walk out from.",fn:()=>{closePanel();unstuck();banner("Unstuck","You find your footing on open ground.")}},
  {l:"Save backup code",s:CS.state==="on"?"Your progress saves to your Claude account automatically and survives game updates. A code is an extra backup.":"Your progress saves in this browser automatically. Copy a code to keep a backup or to carry your hero to another device.",fn:()=>{closePanel();codeBox(false)}},
  {l:`Sound: ${AU.on?"On":"Off"}`,s:"Original chiptune music and effects",fn:toggleSound},
@@ -1340,7 +1345,9 @@ function packPanel(){panel(()=>{const items=Object.keys(S.bag).sort((a,b)=>"cwax
   else if(I.t==="c"&&I.v!=="revive"){const usable=I.v==="cure"?S.poison>0:S.hp<maxHp()||(I.v==="fullcure"&&S.poison);r="Use";dis=!usable;fn=()=>{if(I.v==="cure")S.poison=0;else{const h=typeof I.v==="number"?Math.min(I.v,maxHp()-S.hp):maxHp()-S.hp;S.hp+=h;if(I.v==="fullcure")S.poison=0}takeItem(k,1);sfx("heal");return`Used a ${I.n}. HP ${fmt(S.hp)}/${fmt(maxHp())}.`}}
   return{ic:k,l:`${I.n} ×${S.bag[k]}`,s:itemTxt(k),r,dis,fn}})}})}
 function questPanel(){panel(()=>({title:"Contracts",info:"Finished contracts are paid by Wren, the guild clerk.",empty:"No contracts. Visit the notice board in the guild hall.",rows:S.quests.map(q=>{const done=qGot(q)>=q.need;return{...qLine(q,true),r:done?"Done":P&&P.ab===q.id?"Sure?":"Abandon",ok:done,dis:done,fn:()=>{if(P.ab!==q.id){P.ab=q.id;return}S.quests=S.quests.filter(x=>x!==q);if(q.story!=null)S.board.unshift(q);log(`Abandoned "${q.title}".`);P.ab=null;return`Abandoned ${q.title}.`}}})}))}
-function bestPanel(){panel(()=>{const ids=Object.keys(EN);return{title:"Bestiary",info:`Seen ${Object.keys(S.seen).length} of ${ids.length} · defeated ${Object.keys(S.kills).length} kinds · ${fmt(Object.values(S.kills).reduce((a,b)=>a+b,0))} creatures in all`,rows:ids.map(e=>{const E=EN[e],z=ZK.find(k=>ZN[k].pool.includes(e)||ZN[k].boss===e);return S.seen[e]?{l:`${e.slice(1)} · ${esc(E.n)}`,s:`Lv ${E.lvl} · HP ${fmt(E.hp)} · attack ${fmt(E.atk)}${z?` · ${esc(ZN[z].n)}${ZN[z].boss===e?" (master)":""}`:""}`,r:S.kills[e]?`×${S.kills[e]}`:"seen"}:{l:`${e.slice(1)} · ???`,s:z?`Somewhere in ${esc(ZN[z].n)}`:"",dim:1}})}})}
+const BPIC={};function beastPic(e,dark){const k=e+(dark?"d":"");if(BPIC[k])return BPIC[k];const s=foeSprite(e);if(!s)return"";const c=document.createElement("canvas");c.width=c.height=36;const g=c.getContext("2d");g.drawImage(s,0,0);if(dark){g.globalCompositeOperation="source-in";g.fillStyle="#3a2e24";g.fillRect(0,0,36,36)}return BPIC[k]=c.toDataURL()}
+function dropLine(e){const L=LOOT[e]||[];if(!L.length)return"No drops";return L.map(([id,ch,a,b])=>`<span class="drop">${icoTag(id,"sm")}${esc(IT[id].n)}${b>1?` ×${a===b?a:a+"–"+b}`:""} <span class="pc">${Math.round(ch*100)}%</span></span>`).join("")}
+function bestPanel(){panel(()=>{const ids=Object.keys(EN);return{title:"Bestiary",info:`Seen ${Object.keys(S.seen).length} of ${ids.length} · defeated ${Object.keys(S.kills).length} kinds · ${fmt(Object.values(S.kills).reduce((a,b)=>a+b,0))} creatures in all`,rows:ids.map(e=>{const E=EN[e],z=ZK.find(k=>ZN[k].pool.includes(e)||ZN[k].boss===e);return S.seen[e]?{img:beastPic(e),l:`${e.slice(1)} · ${esc(E.n)}`,s:`Lv ${E.lvl} · HP ${fmt(E.hp)} · attack ${fmt(E.atk)}${z?` · ${esc(ZN[z].n)}${ZN[z].boss===e?" (master)":""}`:""}<span class="drops">${dropLine(e)}</span>`,r:S.kills[e]?`×${S.kills[e]}`:"seen"}:{img:beastPic(e,1),l:`${e.slice(1)} · ???`,s:z?`Somewhere in ${esc(ZN[z].n)}`:"",dim:1}})}})}
 function mapPanel(){panel(()=>{if(P)P.isMap=1;return({title:"Realm map",info:`<canvas id="mapc" width="${RW*15}" height="${RH*15}"></canvas>Red with a cross: barred · light: open · gold: you have a contract there · blue dot: you. Town Cellars and Sewers are inside Quillhaven.`,rows:ZK.slice().sort((a,b)=>ZN[a].rank-ZN[b].rank||a.localeCompare(b)).map(k=>{const Z=ZN[k],q=S.quests.some(q=>q.zone===k);return{l:`${esc(Z.n)}${k==="Z001"||k==="Z005"?" (in town)":""}`,s:`Levels ${Z.lr} · ${RANKS[Z.rank][0]} rank · master: ${S.seen[Z.boss]?esc(EN[Z.boss].n):"???"}`,r:q?"Contract":canEnter(k)?"Open":"Barred",ok:canEnter(k)}}),after:drawMini})})}
 function drawMini(){const c=$("mapc");if(!c)return;drawRealmMap(c,{scale:2});mapViewer(c)}
 // pinch, wheel, drag and buttons to zoom and pan the realm map
@@ -1440,6 +1447,20 @@ function codeBox(restore){const v=$("veil");let cb=$("cbox");if(!cb){cb=document
 const TQ=[];function itemToast(id,n){if(!IT[id]||mode==="title")return;let box=$("ltoast");if(!box){box=document.createElement("div");box.id="ltoast";$("frame").appendChild(box)}
  const el=document.createElement("div");el.className="lt";el.innerHTML=`${icoTag(id)}<span><b>${esc(IT[id].n)}</b>${n>1?` ×${n}`:""}</span>`;box.appendChild(el);while(box.children.length>4)box.firstChild.remove();
  setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),500)},2600)}
+
+// ---------- feedback box
+function fbBox(){let cb=$("cbox");if(!cb){cb=document.createElement("div");cb.id="cbox";document.body.appendChild(cb)}
+ const prev=mode;mode="code";let kind="Idea";
+ cb.innerHTML=`<h3>Send feedback</h3><p>Ideas, bugs, anything you'd change. The game's maker reads every note.</p><div class="fbk" style="justify-content:flex-start"><button data-k="Idea" class="sel">Idea</button><button data-k="Bug">Bug</button><button data-k="Other">Other</button></div><textarea id="ctext" maxlength="1000" placeholder="Type your feedback here" style="font:15px/1.35 system-ui,sans-serif"></textarea><p id="cmsg"></p><div><button id="cgo">Send</button><button id="cx">Close</button></div>`;
+ cb.classList.add("on");const ta=$("ctext");setTimeout(()=>ta.focus(),50);
+ cb.querySelectorAll(".fbk button").forEach(b=>b.onclick=()=>{kind=b.dataset.k;cb.querySelectorAll(".fbk button").forEach(x=>x.classList.toggle("sel",x===b))});
+ const done=()=>{cb.classList.remove("on");mode=prev==="code"?"walk":prev};$("cx").onclick=done;
+ if(!CS.db){$("cmsg").textContent="Feedback can only be sent from the game on Claude. You can still play here as normal.";$("cgo").disabled=true;return}
+ let busy=false;$("cgo").onclick=async()=>{const text=ta.value.trim().slice(0,1000);if(!text){$("cmsg").textContent="Write something first.";return}if(busy)return;busy=true;$("cmsg").textContent="Sending…";
+  try{const ref=CS.db.collection("feedback").doc(CS.uid);const snap=await ref.get();let items=[];if(snap.exists){const d=snap.data();if(d&&Array.isArray(d.items))items=d.items.slice()}
+   items.push({t:Date.now(),kind,text,lvl:S.lvl,day:S.day,place:placeName()});while(items.length>50)items.shift();await ref.set({items});
+   ta.value="";$("cmsg").textContent="Sent. Thank you!";setTimeout(done,1200)}
+  catch(e){$("cmsg").textContent="Feedback can't be sent from this copy of the game yet. Sorry!"}busy=false}}
 }
 </script>
 </body>
