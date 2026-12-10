@@ -132,6 +132,15 @@ body.full .choices{bottom:calc(3% + min(28%,170px) + 6px)}
 #cbox div{display:flex;gap:8px;justify-content:flex-end}
 #cbox button{border:2px solid #2a1f16;background:#fff6dc;border-radius:6px;padding:0 1em;min-height:40px;font-weight:700}
 #cbox #cgo{background:var(--wax);color:#fff}
+.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:middle;flex:none;border-radius:6px;background:#efe0b8;border:2px solid #b9a27a;padding:2px;box-sizing:content-box}
+.ico.t2{border-color:#5a9a5a;background:#e6efd2}.ico.t3{border-color:#4a7ac8;background:#dde8f6}.ico.t4{border-color:#9a5ad0;background:#eadff6}.ico.t5{border-color:#e0a020;background:#fff0c8;box-shadow:0 0 6px #f0c03880}
+.ico.sm{width:16px;height:16px;padding:1px;border-width:1px;border-radius:4px;margin:0 3px 0 2px;vertical-align:-3px}
+.prow.hasic{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+#ltoast{position:absolute;right:2%;top:12%;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;z-index:6}
+#ltoast .lt{display:flex;align-items:center;gap:8px;background:#2a1f16e8;color:var(--parch);border:2px solid var(--gold);border-radius:8px;padding:4px 10px 4px 4px;font-size:.85em;transition:opacity .5s,transform .5s;animation:ltin .3s ease-out}
+#ltoast .lt.out{opacity:0;transform:translateX(20px)}
+@keyframes ltin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+body.full #ltoast{top:96px}
 #keys{width:var(--fw);color:#9a8a7a;font-size:13px;text-align:center}
 body.touch #keys{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -638,6 +647,98 @@ function sfx(k){if(!AU.ctx||!AU.on)return;const t=AU.ctx.currentTime;
  else if(k==="enc"){for(let i=0;i<6;i++)tone(i%2?660:990,t+i*.06,.05,"square",.05)}
  else if(k==="door"){tone(300,t,.06,"square",.04);tone(200,t+.06,.08,"square",.04)}
  else if(k==="coin"){tone(988,t,.06,"square",.05);tone(1319,t+.06,.14,"square",.05)}}
+// ---------- item icons: original 16x16 pixel art drawn in code, one per item (shape by kind, colours by name)
+const ICO_CACHE={};
+const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const toHex=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+const tint=(h,k)=>{const c=hx(h);return toHex(c.map(v=>k>0?v+(255-v)*k:v*(1+k)))};
+const ICO_SHAPE=[
+ [/Pouch/,"pouch"],[/Ledger Page/,"page"],[/Ledger|Tome/,"book"],[/Potion|Elixir|Antidote/,"potion"],
+ [/Down|Feather|Plume/,"feather"],[/Wing/,"wing"],[/Crown/,"crown"],[/Halo/,"halo"],[/Ring/,"ring"],[/Amulet/,"amulet"],
+ [/Eye/,"eye"],[/Helm/,"helm"],[/Boots/,"boots"],[/Cloak/,"cloak"],[/Shield/,"shield"],[/Shard|Fragment/,"shard"],
+ [/Plate|Armour|Jerkin|Hauberk|Brigandine/,"armour"],[/Bow/,"bow"],[/Spear/,"spear"],[/axe/i,"axe"],[/Club/,"club"],
+ [/Hammer|Maul/,"hammer"],[/sword|blade/i,"sword"],[/Pelt|Hide|Mane/,"pelt"],[/Claw/,"fang"],[/Fang|Tusk|Horn/,"fang"],
+ [/Scale/,"scale"],[/Heartwood/,"log"],[/Heart/,"heart"],[/Slime Core|Gel/,"slime"],[/Core|Pearl/,"orb"],[/Husk/,"husk"],
+ [/Gland|Venom|Ink/,"drop"],[/Silk/,"silk"],[/Bone|Marrow/,"bone"],[/Sand/,"sand"],[/Ember/,"flame"],[/Essence/,"wisp"],
+ [/Bronze|Steel/,"ingot"],[/Stone|Granite/,"rock"]];
+const ICO_COL=[
+ [/Minor Potion/,"#e8605a"],[/Greater Healing/,"#9a1a3a"],[/Healing Potion/,"#d0303a"],[/Antidote/,"#5ac85a"],[/Supreme/,"#a060e0"],[/Elixir/,"#f0c838"],
+ [/Rusty/,"#b0703a"],[/Old Bow/,"#9a6a3a"],[/Captain/,"#c8d0d8"],[/Iron/,"#a8b2ba"],[/Orc/,"#7a8a78"],[/Ogre/,"#8a5a30"],[/Labyrinth/,"#9a9aaa"],
+ [/Dark Knight|Dark Tome/,"#4a4a64"],[/Demon/,"#a02030"],[/Dragonfang/,"#e8dcc8"],[/Stormcaller|Storm/,"#5ac8e6"],[/Titan Granite/,"#9a9080"],[/Titan/,"#b09870"],
+ [/Deathlord/,"#5a5070"],[/Earthshaker/,"#8a6a4a"],[/Starfall|Starlight|Star/,"#f0d860"],[/Voidfang|Void/,"#7a40b8"],[/Shadow/,"#5a4880"],
+ [/Wyrmbone/,"#e8dcc0"],[/Celestial/,"#f0e0a0"],[/Doom/,"#8a2020"],[/Leather/,"#9a6030"],[/Chainmail/,"#a8b2ba"],[/Brigandine/,"#7a8a9a"],[/Knight Helm/,"#a8b2ba"],
+ [/Royal Slime/,"#f0c838"],[/Big Slime|Slime/,"#6ac85a"],[/Alpha Wolf/,"#d0d0d8"],[/Dire Wolf|Frozen/,"#e0eef8"],[/Wolf/,"#8a8a90"],[/Rat/,"#8a7060"],
+ [/Beetle/,"#4a7a3a"],[/Bronze/,"#c88a3a"],[/Bone|Colossus/,"#e8dcc0"],[/Bandit/,"#a07a4a"],[/Acid/,"#b0e03a"],[/Ghoul/,"#7a9a7a"],[/Owlbear/,"#b08050"],
+ [/Wight/,"#a8e0f0"],[/Troll/,"#6a8a4a"],[/Spider/,"#eeeef6"],[/Harpy/,"#d07ab8"],[/Boar/,"#e8dcc0"],[/Minotaur/,"#8a5a3a"],[/Gargoyle/,"#8a8a92"],
+ [/Phylactery/,"#6ad8a8"],[/Basilisk/,"#e8c83a"],[/Wyvern/,"#4a9a5a"],[/Frost/,"#8ad0f0"],[/Vampire/,"#c82a3a"],[/Chimera/,"#d0983a"],[/Kraken/,"#3a3a5a"],
+ [/Elder/,"#7a5230"],[/Dragon/,"#d0402a"],[/Behemoth/,"#7a6a5a"],[/Lich/,"#9a7ac8"],[/Leviathan/,"#7ad0f0"],[/Hydra/,"#5aa83a"],[/Phoenix/,"#f08a2a"],
+ [/Cursed/,"#6a5a7a"],[/Wyrm/,"#3a9a72"],[/Chaos/,"#d03aa0"],[/Seraph|Fallen Halo/,"#f8f0d0"],[/Abyssal/,"#5a3a8a"],[/Primordial/,"#f06a2a"],
+ [/World Serpent/,"#3a7a6a"],[/Ouroboros/,"#3a9a6a"],[/Time/,"#e0c070"],[/Ruin/,"#9a8a78"],[/Eclipse/,"#4a3040"],[/Ledger|Guildmaster/,"#c8a050"]];
+const ICO_ACC=[[/Captain|Celestial|Royal|Lich|Fallen|Guildmaster|Ledger/,"#f0c838"],[/Demon|Vampire|Dragon|Doom/,"#f0c838"],[/Void|Abyssal|Shadow/,"#d0a0ff"],
+ [/Eclipse/,"#f08a2a"],[/Storm/,"#f8f8a0"],[/Ouroboros|Wyrm/,"#f0c838"],[/Leviathan/,"#ffffff"],[/Chaos/,"#80f0e0"]];
+function icoFor(name,re,dflt){for(const [r,v] of re)if(r.test(name))return v;return dflt}
+function itemIcon(id){if(ICO_CACHE[id])return ICO_CACHE[id];const I=IT[id];if(!I)return"";
+ const shape=icoFor(I.n,ICO_SHAPE,"gem"),base=icoFor(I.n,ICO_COL,"#b8c4cc"),acc=icoFor(I.n,ICO_ACC,"#e0b04a");
+ const C={m:base,l:tint(base,.45),d:tint(base,-.35),a:acc,A:tint(acc,-.3),w:"#ffffff",b:"#6a4022",B:"#9a6436",s:"#c8d2da",S:"#8a96a0",k:"#2a1f16",g:"#f0c838",G:"#b08420",n:"#cfe6ee"};
+ const G=Array.from({length:16},()=>Array(16).fill(null));
+ const P=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<16&&y<16)G[y][x]=c};
+ const R=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)P(x+i,y+j,c)};
+ const D=(cx,cy,rx,ry,c,shade)=>{for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){const dx=(x-cx)/rx,dy=(y-cy)/ry,q=dx*dx+dy*dy;if(q<=1.05){let col=c;if(shade){if(dx+dy<-0.75)col="l";else if(dx+dy>0.8)col="d"}P(x,y,col)}}};
+ const A=rows=>rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!==".")P(x,y,ch)}));
+ const L=(x0,y0,x1,y1,c,t=1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;for(let a=0;a<t;a++)for(let b=0;b<t;b++)P(x+a,y+b,c)}};
+ const S={
+  potion(){A(["................","......BbbB......","......bBBb......",".......nn.......",".......nn.......","......nnnn......",".....nmmmmn.....","....nwlmmmmn....","...nwlmmmmmmn...","...nlmmmmmmmn...","...nmmmmmmmdn...","...nmmmmmmmdn...","...ndmmmmmddn...","....nddddddn....",".....nnnnnn....."])},
+  sword(){const big=/Great|Deathlord|Dragonfang|Demon/.test(I.n);for(let i=0;i<10;i++){P(13-i,1+i,"l");P(14-i,1+i,"m");P(14-i,2+i,"d");if(big){P(12-i,1+i,"l");P(15-i,2+i,"d")}}P(14,0,"w");
+   L(1,9,6,14,"a");L(2,9,6,13,"A");L(3,12,1,14,"b");P(4,11,"B");R(0,14,2,2,"a")},
+  axe(){L(2,14,11,5,"b",2);L(3,14,11,6,"B");for(let y=0;y<11;y++)for(let x=8;x<16;x++){const dx=(x-9)/5.5,dy=(y-5)/5;if(dx*dx+dy*dy<=1&&x>=9){P(x,y,dx*dx+dy*dy>.62&&x>11?"l":dy>.3?"d":"m")}}R(8,3,2,5,"d");if(/Great|Labyrinth/.test(I.n)){for(let y=1;y<9;y++)for(let x=3;x<9;x++){const dx=(x-8)/4.5,dy=(y-5)/4;if(dx*dx+dy*dy<=1)P(x,y,dx*dx+dy*dy>.6&&x<6?"l":"m")}}},
+  club(){for(let i=0;i<12;i++){const w=.6+i/4.2;D(3+i*.85,13.5-i*.95,w,w,i<4?"b":"m")}D(11,4,2.6,2.6,"m",true);P(10,3,"l");P(12,6,"d")},
+  hammer(){R(7,5,2,10,"b");R(7,5,1,10,"B");R(2,1,12,5,"m");R(2,1,12,1,"l");R(2,5,12,1,"d");R(2,1,1,5,"l");R(13,1,1,5,"d");R(7,2,2,3,"a");if(/Earthshaker/.test(I.n)){R(1,2,1,3,"d");R(14,2,1,3,"d")}},
+  bow(){for(let y=1;y<15;y++){const t=(y-7.5)/6.5,x=Math.round(11-7*(1-t*t));P(x,y,"m");P(x+1,y,y<7?"l":"d")}L(11,1,11,14,"s");R(4,6,2,3,"a");if(/Starfall/.test(I.n)){P(2,2,"w");P(13,7,"w");P(9,12,"w")}},
+  spear(){L(1,14,10,5,"b",2);L(2,14,10,6,"B");A(["...............w","............wll.","...........llm..","...........lmd..","..........amd...","..........aa....","................"]);if(/Storm/.test(I.n)){P(13,6,"w");P(14,7,"a");P(13,8,"w")}},
+  book(){R(2,2,12,12,"m");R(2,2,2,12,"d");R(12,3,2,10,"w");R(13,3,1,10,"s");R(4,2,8,1,"l");R(6,6,4,4,"a");R(7,7,2,2,"A");R(2,13,12,1,"d")},
+  helm(){D(8,8,5.5,5.5,"m",true);R(2,9,12,5,"m");R(2,13,12,1,"d");R(4,8,8,2,"k");R(7,10,2,3,"k");R(7,1,2,3,"a");P(4,5,"l");P(3,7,"l")},
+  armour(){A(["................","..mmmm....mmmm..",".mlmmmm..mmmmmd.",".mlmmmmmmmmmmmd.",".mlmmmmmmmmmmmd.","..lmmmmmmmmmmd..","...lmmmmmmmmd...","...lmmmmmmmmd...","...lmmmmmmmmd...","...lmmmmmmmmd...","...lmmmmmmmmd...","...aaaaaaaaaa...","...lmmmmmmmmd...","...ddddddddddd..","................"]);
+   if(/Chain/.test(I.n))for(let y=3;y<13;y+=2)for(let x=3+(y%4?1:0);x<13;x+=2)P(x,y,"d");else{L(8,4,8,12,"d");if(/Plate|Brigandine|Wyrmbone/.test(I.n)){R(3,6,10,1,"l");R(3,9,10,1,"l")}}},
+  cloak(){A(["......dddd......",".....dmmmmd.....",".....mkkkkm.....","....lmkkkkmd....","....lmmmmmmd....","...lmmmmmmmmd...","...lmmdmmdmmd...","..lmmmdmmdmmmd..","..lmmmdmmdmmmd..",".lmmmmdmmdmmmmd.",".lmmmmdmmdmmmmd.",".lmmmmdmmdmmmmd.",".mmmmmmmmmmmmmm.",".dmdmdmdmdmdmdm."]);P(8,4,"a")},
+  boots(){A(["................","....lllll.......","....lmmmd.......","....lmmmd.......","....lmmmd.......","....lmmmd.......","....lmmmd.......","....lmmmd.......","....lmmmmmmm....","....lmmmmmmmd...","....lmmmmmmmmd..","....lmmmmmmmmd..","....kkkkkkkkkk..","................"]);R(4,4,5,1,"a")},
+  shield(){A(["................","..mmmmmmmmmmmm..","..mllllllllllmd.","..mlmmmmmmmmmmd.","..mlmmmmmmmmmmd.","..mlmmmmmmmmmmd.","..mlmmmmmmmmmmd.","...lmmmmmmmmmd..","...lmmmmmmmmmd..","....lmmmmmmmd...","....lmmmmmmmd...",".....lmmmmmd....","......lmmmd.....",".......md......."]);R(7,3,2,9,"a");R(4,6,8,2,"a")},
+  amulet(){for(let i=0;i<7;i++){P(2+i,1+i*1.1,i%2?"s":"S");P(13-i,1+i*1.1,i%2?"s":"S")}D(8,11,3.6,3.6,"g");D(8,11,2.2,2.2,"m",true);P(7,10,"w")},
+  ring(){D(8,10,5,4.5,"g");D(8,10,3,2.6,null);for(let y=0;y<16;y++)for(let x=0;x<16;x++){if(G[y][x]===null)continue}D(8,10,3,2.6,"_");P(5,8,"l");D(8,4,2.4,2.4,"m",true);P(7,3,"w")},
+  crown(){R(2,9,12,5,"g");R(2,9,12,1,"G");R(2,13,12,1,"G");A(["................","................","..g....g....g...","..gg..ggg..gg...","..ggg.ggg.ggg...","..ggggggggggg...","..ggggggggggg...","..ggggggggggg..."].map(r=>" "+r.slice(0,15)));R(4,11,2,2,"m");R(7,11,2,2,"a");R(10,11,2,2,"m");P(8,2,"m");P(3,2,"m");P(13,2,"m")},
+  halo(){D(8,8,7,4,"g");D(8,8,4.6,2,"_");for(const [x,y] of [[2,6],[13,10],[8,4],[8,12]])P(x,y,"w")},
+  eye(){D(8,8,7,4.2,"w");D(8,8,3.4,3.4,"m",true);R(8,5,1,6,"k");P(6,6,"w")},
+  pelt(){A(["................","..mm.......mm...","..mmm.mmm.mmm...","...mmmmmmmmm....","...mlmmmmmmd....","...mlmmlmmmd....","...mlmmmmmmd....","...mmmmlmmmd....","...mlmmmmmmd....","...mmmmmmmmd....","..mmmmmmmmmmm...","..mm..mmm..mm...","................"]);for(let i=0;i<5;i++)P(5+i,4+i,"d")},
+  fang(){for(let i=0;i<11;i++){const t=i/10,x=3+t*9-Math.sin(t*Math.PI)*2.5,y=13-t*11,w=Math.max(1,3-t*2.2);for(let a=0;a<w;a++)P(x+a,y,a===0?"l":"m");P(x+w,y,"d")}P(12,2,"w")},
+  claw(){for(const ox of [0,4,8])for(let i=0;i<9;i++){const t=i/8,x=2+ox+t*3+Math.sin(t*Math.PI)*1.5,y=13-t*10;P(x,y,"m");P(x+1,y,t<.7?"d":"m")}},
+  feather(){for(let i=0;i<=20;i++){const t=i/20,x=3+t*10,y=13-t*11,r=Math.sin(Math.min(1,t*1.15)*Math.PI)*2.6;if(r>.4){D(x+.6,y+.6,r,r,"m");D(x-.5,y-.5,r*.7,r*.7,"l")}}L(2,14,13,2,"w");if(/Phoenix/.test(I.n)){P(10,3,"a");P(12,6,"a");P(6,8,"a")}},
+  wing(){A(["................","..........llll..","........llmmmmm.","......llmmmmmm..","....llmmmmmmd...","...lmmmmmmmd....","..lmmmmmmdd.....","..lmmmmmd.......","..lmmmmd........","..lmmd.d.d......","..md..d.........","................"])},
+  scale(){D(8,7,5.6,5.6,"m",true);for(let y=8;y<15;y++){const w=Math.max(0,5.6-(y-8)*0.95);R(8-w,y,w*2+1,1,"m")}L(8,3,8,13,"l");L(5,5,8,9,"d");L(11,5,8,9,"d")},
+  heart(){A(["................","..mmm....mmm....",".mlllm..mmmmm...","mllmmmmmmmmmmd..","mlmmmmmmmmmmmd..","mlmmmmmmmmmmmd..",".mmmmmmmmmmmd...","..mmmmmmmmmd....","...mmmmmmmd.....","....mmmmmd......",".....mmmd.......","......md........"].map(r=>"."+r));P(4,3,"w")},
+  slime(){D(8,10,6.5,4.5,"m",true);R(2,13,13,1,"d");P(5,8,"w");P(6,7,"w");if(/Core/.test(I.n)){D(8,10,2,2,"a")}},
+  orb(){D(8,8,6,6,"m",true);D(6,6,1.5,1.5,"l");P(5,5,"w");if(/Storm/.test(I.n))L(9,3,7,8,"w");if(/Titan/.test(I.n)){L(4,8,12,8,"d")}},
+  husk(){D(8,8,5,6.5,"m",true);L(8,2,8,14,"d");P(6,4,"l");P(10,5,"l")},
+  drop(){for(let y=1;y<15;y++){const w=y<9?(y-1)*.55:Math.sqrt(Math.max(0,25-(y-10)*(y-10)))*1.05;R(8-w,y,w*2+1,1,"m")}P(6,9,"w");P(5,10,"l");P(6,11,"l");R(9,12,2,1,"d")},
+  silk(){D(8,8,6,6,"m");for(let i=-4;i<=4;i+=2){L(8+i-3,3,8+i+3,13,"l")}L(13,10,15,15,"m")},
+  bone(){L(4,11,11,4,"m",2);D(3,11,1.6,1.6,"m");D(5,13,1.6,1.6,"m");D(11,3,1.6,1.6,"m");D(13,5,1.6,1.6,"m");L(4,10,10,4,"l")},
+  sand(){R(3,1,10,2,"b");R(3,13,10,2,"b");for(let y=3;y<13;y++){const w=Math.abs(y-7.5)*0.8+0.5;R(8-w,y,w*2,1,"n")}for(let y=9;y<13;y++){const w=Math.abs(y-7.5)*0.8-0.3;R(8-w,y,w*2,1,"m")}R(5,3,6,1,"m");P(8,8,"m")},
+  flame(){A(["................",".......m........","......mm........","......mmm..m....",".....mmmm.mm....","....mmmmmmmm....","....mmmllmmm....","...mmmllllmmm...","...mmllaallmm...","...mmlaaaalmm...","...mmlaaaalmm...","....mmlaalmm....",".....mmmmmm....."]);},
+  wisp(){D(8,9,4.5,4.5,"m",true);D(8,9,2,2,"w");L(8,4,10,1,"l");L(4,8,2,5,"l");L(12,10,14,7,"l");P(3,13,"w");P(13,3,"w")},
+  ingot(){A(["................","................","................","................","....llllllll....","...lmmmmmmmmd...","..lmmmmmmmmmmd..",".lmmmmmmmmmmmmd.",".mmmmmmmmmmmmmm.",".dddddddddddddd."]);if(/Cursed/.test(I.n)){P(6,6,"a");P(9,7,"a")}},
+  rock(){A(["................","................","......mmmm......","....mmlllmmm....","...mllmmmmmmm...","..mlmmmmmmmmmd..","..mmmmmmdmmmmd..",".mmmmmmmmmmmmmd.",".mmmdmmmmmmmmmd.",".dmmmmmmmmdmmdd.","..dddddddddddd.."]);if(/Eclipse/.test(I.n))D(8,7,2.4,2.4,"a")},
+  shard(){A(["................","..........ll....",".........lmw....","........lmmd....",".......lmmmd....","......lmmmmd....",".....lmmmmd.....","....lmmmmmd.....","...lmmmmmd......","...mmmmmmd......","..lmmmmmd.......","..mmmmdd........","..ddd..........."]);if(/Star/.test(I.n)){P(13,4,"w");P(2,5,"w")}},
+  gem(){A(["................","................","....llllllll....","...lwwllmmmmd...","..lwlllmmmmmmd..","..mmmmmmmmmmmd..","...mmmmmmmmmd...","....mmmmmmmd....",".....mmmmmd.....","......mmmd......",".......md......."])},
+  pouch(){A(["................",".....bb..bb.....","......bbbb......",".......aa.......",".....mmmmmm.....","....mlmmmmmd....","...mlmmmmmmmd...","..mlmmmmmmmmmd..","..mlmmmmmmmmmd..","..mmmmmmmmmmmd..","..mmmmmmmmmmmd..","...dmmmmmmmmd...","....dddddddd...."]);D(11,12,2,2,"g");P(11,11,"w")},
+  page(){A(["................","...wwwwwwwss....","...wsssssssws...","...wwwwwwwwwss..","...wssssssssw...","...wwwwwwwwwwww.","...wsssssssssw..","...wwwwwwwwwwww.","...wssssssw.....","...wwwwwwwwwwww.","...wwwwwwwwwwww.","....ss..........".replace(/s/g,"S")]);R(3,1,12,12,"w");for(let y=3;y<12;y+=2)R(5,y,8,1,"S");R(11,9,2,2,"a");R(13,1,2,2,"s")},
+  log(){R(2,5,12,7,"b");R(2,5,12,1,"B");D(13,8.5,2,3.4,"B");D(13,8.5,1,1.8,"m");R(2,11,12,1,"d");P(5,7,"m");P(8,9,"m")}};
+ (S[shape]||S.gem)();
+ // auto outline, then paint
+ const cv=document.createElement("canvas");cv.width=cv.height=16;const g=cv.getContext("2d");
+ const filled=(x,y)=>x>=0&&y>=0&&x<16&&y<16&&G[y][x]&&G[y][x]!=="_";
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){if(filled(x,y))continue;if(filled(x-1,y)||filled(x+1,y)||filled(x,y-1)||filled(x,y+1)){g.fillStyle="#1c140e";g.fillRect(x,y,1,1)}}
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){const c=G[y][x];if(!c||c==="_")continue;g.fillStyle=C[c]||c;g.fillRect(x,y,1,1)}
+ return ICO_CACHE[id]=cv.toDataURL()}
+function itemTier(id){const v=IT[id]?IT[id].val:0;return v>=50000?"t5":v>=10000?"t4":v>=1000?"t3":v>=100?"t2":"t1"}
+function icoTag(id,cls){return`<img class="ico ${itemTier(id)}${cls?" "+cls:""}" src="${itemIcon(id)}" alt="">`}
 
 // ================= MAPS =================
 const MAPS={};
@@ -767,7 +868,7 @@ function importOld(){try{const O=JSON.parse(oldSave());S=patch(O);S.pos=fresh().
 function gainXp(n){if(acc("ledger"))n=Math.round(n*1.5);S.xp+=n;let up=false;while(S.lvl<100&&S.xp>=LV[S.lvl][0]){S.xp-=LV[S.lvl][0];S.lvl++;S.hp=maxHp();up=true;log(`You reach level ${S.lvl}. Max HP ${maxHp()}, attack ${LV[S.lvl][2]}. Fully healed.`,null,"up");clog.push(`You reached level ${S.lvl}! Max HP ${fmt(maxHp())}, attack ${fmt(LV[S.lvl][2])}.`)}if(up)jingle("lvl")}
 function gainGxp(n){S.gxp+=n;while(S.rank<RANKS.length-1&&S.gxp>=RANKS[S.rank+1][2]){S.rank++;log(`The guild promotes you to ${RANKS[S.rank][0]} rank (${RANKS[S.rank][1]}). Unlocked: ${RANKS[S.rank][3]}.`,null,"up");clog.push(`The guild promotes you to ${RANKS[S.rank][0]} rank (${RANKS[S.rank][1]})! Unlocked: ${RANKS[S.rank][3]}.`)}storyCheck()}
 function storyCheck(){if(S.rank<1||S.story>=STORY.length||[...S.board,...S.quests].some(q=>q.story!=null))return;const s=STORY[S.story];S.board.unshift({id:uid(),title:s.t,kind:"e",tg:s.e,need:1,got:0,gold:s.gold,items:s.items,zone:s.z,gxp:s.gold,boss:true,story:S.story,who:"Brother Aldous",desc:s.desc,rank:S.rank});log(`A sealed letter from Brother Aldous is pinned to the board: ${s.t}.`,null,"up")}
-function addItem(id,n){S.bag[id]=(S.bag[id]||0)+n;autoEquip(id)}
+function addItem(id,n){S.bag[id]=(S.bag[id]||0)+n;autoEquip(id);try{itemToast(id,n)}catch(e){}}
 function autoEquip(id){const I=IT[id];if(I.t==="w"&&(!S.weapon||IT[S.weapon].v<I.v))S.weapon=id;if(I.t==="a"&&(!S.armour||IT[S.armour].v<I.v))S.armour=id;if(I.t==="x"&&!S.acc)S.acc=id}
 function takeItem(id,n){S.bag[id]-=n;if(S.bag[id]<=0){delete S.bag[id];if(S.weapon===id)S.weapon=null;if(S.armour===id)S.armour=null;if(S.acc===id)S.acc=null;for(const k of Object.keys(S.bag))autoEquip(k)}}
 const POTS=["I001","I015","I031","I041","I051"];
@@ -1027,7 +1128,7 @@ $("choices").addEventListener("click",e=>{const b=e.target.closest("[data-o]");i
 function panel(build,onClose){const parent=P;P={build,sel:-1,msg:"",onClose,parent};if(!parent)P.prev=mode;mode="panel";renderPanel();$("veil").classList.add("on")}
 function renderPanel(){const d=P.build();P.rows=d.rows;$("ptitle").textContent=d.title;$("pinfo").innerHTML=(P.msg?`<b>${esc(P.msg)}</b>`:"")+(d.info?`<div>${d.info}</div>`:"");
  const sel=d.rows.map((r,i)=>r.fn&&!r.dis?i:-1).filter(i=>i>=0);if(!sel.includes(P.sel))P.sel=sel[0]??-1;
- $("plist").innerHTML=d.rows.map((r,i)=>r.h?`<div class="ph">${r.h}</div>`:`<button class="prow${i===P.sel?" sel":""}${r.dis?" dim":""}" data-i="${i}" ${r.fn&&!r.dis?"":"disabled"}><span class="l"><b>${r.l}</b>${r.s?`<small>${r.s}</small>`:""}${r.bar!=null?`<div class="prog"><i style="width:${r.bar}%"></i></div>`:""}</span><span class="r${r.ok?" ok":""}">${r.r||""}</span></button>`).join("")||`<p style="padding:.5em;color:var(--soft)">${d.empty||"Nothing here."}</p>`;
+ $("plist").innerHTML=d.rows.map((r,i)=>r.h?`<div class="ph">${r.h}</div>`:`<button class="prow${i===P.sel?" sel":""}${r.dis?" dim":""}${r.ic?" hasic":""}" data-i="${i}" ${r.fn&&!r.dis?"":"disabled"}>${r.ic?icoTag(r.ic):""}<span class="l"><b>${r.l}</b>${r.s?`<small>${r.s}</small>`:""}${r.bar!=null?`<div class="prog"><i style="width:${r.bar}%"></i></div>`:""}</span><span class="r${r.ok?" ok":""}">${r.r||""}</span></button>`).join("")||`<p style="padding:.5em;color:var(--soft)">${d.empty||"Nothing here."}</p>`;
  if(d.after)d.after();const el=$("plist").querySelector(".sel");if(el)el.scrollIntoView({block:"nearest"});hud()}
 function panelAct(i){const r=P.rows[i];if(!r||!r.fn||r.dis)return;P.sel=i;sfx("blip");const me=P;const m=r.fn();if(P===me){if(typeof m==="string")P.msg=m;renderPanel()}}
 function closePanel(){if(!P)return;const cb=P.onClose,par=P.parent;if(par){P=par;renderPanel();return}const pv=P.prev;P=null;$("veil").classList.remove("on");mode=pv==="panel"?"walk":pv||"walk";if(mode==="title")mode="walk";hud();save();cb&&cb()}
@@ -1132,11 +1233,11 @@ function clerkPanel(){panel(()=>{const done=S.quests.filter(q=>qGot(q)>=q.need),
   ...S.quests.filter(q=>qGot(q)<q.need).map(q=>({...qLine(q,true),r:"In progress"}))]}})}
 // ---- market
 function marketPanel(){panel(()=>{const stock=Object.keys(SHOPRANK).filter(k=>SHOPRANK[k]<=S.rank),sell=Object.keys(S.bag).filter(k=>["m","t"].includes(IT[k].t));
- return{title:"Oswin's Market",info:`You have <b>${fmt(S.gold)} gp</b>. Better stock appears as your guild rank rises.`,rows:[{h:"Buy"},...stock.map(k=>({l:IT[k].n,s:`${itemTxt(k)}${has(k)?` · you have ${has(k)}`:""}`,r:`${fmt(IT[k].val)} gp`,dis:S.gold<IT[k].val,fn:()=>{S.gold-=IT[k].val;addItem(k,1);log(`Bought a ${IT[k].n}.`,-IT[k].val);sfx("coin");return`Bought a ${IT[k].n}.${[S.weapon,S.armour].includes(k)?" Equipped.":""}`}})),
-  {h:"Sell"},...(sell.length?[{l:"Sell all materials and trophies",r:`${fmt(sell.reduce((a,k)=>a+IT[k].val*S.bag[k],0))} gp`,fn:()=>{let g=0;for(const k of sell){g+=IT[k].val*S.bag[k];delete S.bag[k]}S.gold+=g;log("Sold all materials and trophies.",g);sfx("coin");return`Sold everything for ${fmt(g)} gp.`}},...sell.map(k=>({l:`${IT[k].n} ×${S.bag[k]}`,s:`${fmt(IT[k].val)} gp each${RC.some(r=>r.ing.some(i=>i[0]===k))?" · used in crafting":""}`,r:`${fmt(IT[k].val*S.bag[k])} gp`,fn:()=>{const n=S.bag[k],g=n*IT[k].val;takeItem(k,n);S.gold+=g;log(`Sold ${n} ${IT[k].n}.`,g);sfx("coin");return`Sold ${n} ${IT[k].n} for ${fmt(g)} gp.`}}))]:[{l:"Nothing to sell",s:"Creatures drop materials. Bring them here."}])]}})}
+ return{title:"Oswin's Market",info:`You have <b>${fmt(S.gold)} gp</b>. Better stock appears as your guild rank rises.`,rows:[{h:"Buy"},...stock.map(k=>({ic:k,l:IT[k].n,s:`${itemTxt(k)}${has(k)?` · you have ${has(k)}`:""}`,r:`${fmt(IT[k].val)} gp`,dis:S.gold<IT[k].val,fn:()=>{S.gold-=IT[k].val;addItem(k,1);log(`Bought a ${IT[k].n}.`,-IT[k].val);sfx("coin");return`Bought a ${IT[k].n}.${[S.weapon,S.armour].includes(k)?" Equipped.":""}`}})),
+  {h:"Sell"},...(sell.length?[{l:"Sell all materials and trophies",r:`${fmt(sell.reduce((a,k)=>a+IT[k].val*S.bag[k],0))} gp`,fn:()=>{let g=0;for(const k of sell){g+=IT[k].val*S.bag[k];delete S.bag[k]}S.gold+=g;log("Sold all materials and trophies.",g);sfx("coin");return`Sold everything for ${fmt(g)} gp.`}},...sell.map(k=>({ic:k,l:`${IT[k].n} ×${S.bag[k]}`,s:`${fmt(IT[k].val)} gp each${RC.some(r=>r.ing.some(i=>i[0]===k))?" · used in crafting":""}`,r:`${fmt(IT[k].val*S.bag[k])} gp`,fn:()=>{const n=S.bag[k],g=n*IT[k].val;takeItem(k,n);S.gold+=g;log(`Sold ${n} ${IT[k].n}.`,g);sfx("coin");return`Sold ${n} ${IT[k].n} for ${fmt(g)} gp.`}}))]:[{l:"Nothing to sell",s:"Creatures drop materials. Bring them here."}])]}})}
 // ---- smith
 function smithPanel(){panel(()=>({title:"Hilde's Forge",info:`Bring the ingredients and the smith's fee. Weapons and armour used as ingredients are melted down. You have <b>${fmt(S.gold)} gp</b>.`,rows:RC.filter(r=>r.rank<=S.rank+1).map(r=>{const ok=r.ing.every(([i,n])=>has(i)>=n)&&S.gold>=r.fee&&r.rank<=S.rank;
- return{l:IT[r.out].n,s:`${itemTxt(r.out)} · ${r.ing.map(([i,n])=>`<span class="${has(i)>=n?"up":"down"}">${n}× ${esc(IT[i].n)} (${has(i)})</span>`).join(", ")} · fee ${fmt(r.fee)} gp`,r:r.rank>S.rank?`${RANKS[r.rank][1]} rank`:"Craft",dis:!ok,fn:()=>{S.gold-=r.fee;for(const [i,n] of r.ing)takeItem(i,n);addItem(r.out,1);log(`The blacksmith crafts you a ${IT[r.out].n}.`,-r.fee,"up");sfx("coin");return`Hilde hammers out a ${IT[r.out].n}.`}}})}))}
+ return{ic:r.out,l:IT[r.out].n,s:`${itemTxt(r.out)} · ${r.ing.map(([i,n])=>`<span class="${has(i)>=n?"up":"down"}">${icoTag(i,"sm")}${n}× ${esc(IT[i].n)} (${has(i)})</span>`).join(", ")} · fee ${fmt(r.fee)} gp`,r:r.rank>S.rank?`${RANKS[r.rank][1]} rank`:"Craft",dis:!ok,fn:()=>{S.gold-=r.fee;for(const [i,n] of r.ing)takeItem(i,n);addItem(r.out,1);log(`The blacksmith crafts you a ${IT[r.out].n}.`,-r.fee,"up");sfx("coin");return`Hilde hammers out a ${IT[r.out].n}.`}}})}))}
 // ---- inn and days
 function innAsk(){const c=innCost();ask([`Welcome to the Drowned Duck! A bed for the night is ${fmt(c)} gp. Full rest, and it cures poison. The stables are free, but you'll only rest half.`],"Bess, innkeeper",[[`Rent a bed (${fmt(c)} gp)`,()=>rest(true),S.gold>=c],["Sleep in the stables",()=>rest(false)],["Not tonight",null]])}
 function rest(paid){const c=innCost();if(paid){S.gold-=c;S.hp=maxHp();S.poison=0}else S.hp=Math.min(maxHp(),S.hp+Math.ceil(maxHp()/2));S.day++;log(paid?"A hot meal and a soft bed at the Drowned Duck. Fully rested.":"A night in the stables. You wake up half rested and smelling of horse.",paid?-c:null);newDay();
@@ -1160,11 +1261,11 @@ function openMenu(){sfx("blip");panel(()=>{const outside=CUR.id==="realm"||!!CUR
  {l:P&&P.sure?"Really start over? Press again":"Start a new adventure",s:"Your current save will be replaced",fn:()=>{if(!P.sure){P.sure=1;return}P.sure=0;closePanel();newGame();loadMap("town",14,19,3);save();intro()}}]}})}
 function toggleSound(){AU.on=!AU.on;try{localStorage.setItem("qh-sound",AU.on?"1":"0")}catch(e){}if(AU.on){audioInit();playSong(AU.want||CUR.mus,true)}else stopSong();hud()}
 function packPanel(){panel(()=>{const items=Object.keys(S.bag).sort((a,b)=>"cwaxmtl".indexOf(IT[a].t)-"cwaxmtl".indexOf(IT[b].t)||a.localeCompare(b));
- return{title:"Pack",info:`Attack <b>${fmt(atk())}</b>${dmgMul()>1?` (×${dmgMul()})`:""} · defence <b>${fmt(def())}</b> · max HP <b>${fmt(maxHp())}</b><br>Weapon: <b>${S.weapon?IT[S.weapon].n:"Bare fists"}</b> · Armour: <b>${S.armour?IT[S.armour].n:"Travelling clothes"}</b> · Accessory: <b>${S.acc?IT[S.acc].n:"None"}</b>`,empty:"Your pack is empty.",
+ return{title:"Pack",info:`Attack <b>${fmt(atk())}</b>${dmgMul()>1?` (×${dmgMul()})`:""} · defence <b>${fmt(def())}</b> · max HP <b>${fmt(maxHp())}</b><br>Weapon: <b>${S.weapon?icoTag(S.weapon,"sm")+IT[S.weapon].n:"Bare fists"}</b> · Armour: <b>${S.armour?icoTag(S.armour,"sm")+IT[S.armour].n:"Travelling clothes"}</b> · Accessory: <b>${S.acc?icoTag(S.acc,"sm")+IT[S.acc].n:"None"}</b>`,empty:"Your pack is empty.",
  rows:items.map(k=>{const I=IT[k],eq=[S.weapon,S.armour,S.acc].includes(k);let r="",fn=null,dis=false;
   if(["w","a","x"].includes(I.t)){r=eq?"Equipped":"Equip";dis=eq;fn=()=>{if(I.t==="w")S.weapon=k;if(I.t==="a")S.armour=k;if(I.t==="x")S.acc=k;return`Equipped ${I.n}.`}}
   else if(I.t==="c"&&I.v!=="revive"){const usable=I.v==="cure"?S.poison>0:S.hp<maxHp()||(I.v==="fullcure"&&S.poison);r="Use";dis=!usable;fn=()=>{if(I.v==="cure")S.poison=0;else{const h=typeof I.v==="number"?Math.min(I.v,maxHp()-S.hp):maxHp()-S.hp;S.hp+=h;if(I.v==="fullcure")S.poison=0}takeItem(k,1);sfx("heal");return`Used a ${I.n}. HP ${fmt(S.hp)}/${fmt(maxHp())}.`}}
-  return{l:`${I.n} ×${S.bag[k]}`,s:itemTxt(k),r,dis,fn}})}})}
+  return{ic:k,l:`${I.n} ×${S.bag[k]}`,s:itemTxt(k),r,dis,fn}})}})}
 function questPanel(){panel(()=>({title:"Contracts",info:"Finished contracts are paid by Wren, the guild clerk.",empty:"No contracts. Visit the notice board in the guild hall.",rows:S.quests.map(q=>{const done=qGot(q)>=q.need;return{...qLine(q,true),r:done?"Done":P&&P.ab===q.id?"Sure?":"Abandon",ok:done,dis:done,fn:()=>{if(P.ab!==q.id){P.ab=q.id;return}S.quests=S.quests.filter(x=>x!==q);if(q.story!=null)S.board.unshift(q);log(`Abandoned "${q.title}".`);P.ab=null;return`Abandoned ${q.title}.`}}})}))}
 function bestPanel(){panel(()=>{const ids=Object.keys(EN);return{title:"Bestiary",info:`Seen ${Object.keys(S.seen).length} of ${ids.length} · defeated ${Object.keys(S.kills).length} kinds · ${fmt(Object.values(S.kills).reduce((a,b)=>a+b,0))} creatures in all`,rows:ids.map(e=>{const E=EN[e],z=ZK.find(k=>ZN[k].pool.includes(e)||ZN[k].boss===e);return S.seen[e]?{l:`${e.slice(1)} · ${esc(E.n)}`,s:`Lv ${E.lvl} · HP ${fmt(E.hp)} · attack ${fmt(E.atk)}${z?` · ${esc(ZN[z].n)}${ZN[z].boss===e?" (master)":""}`:""}`,r:S.kills[e]?`×${S.kills[e]}`:"seen"}:{l:`${e.slice(1)} · ???`,s:z?`Somewhere in ${esc(ZN[z].n)}`:"",dim:1}})}})}
 function mapPanel(){panel(()=>{if(P)P.isMap=1;return({title:"Realm map",info:`<canvas id="mapc" width="${RW*15}" height="${RH*15}"></canvas>Red: barred · light: open · gold: contract there · blue dot: you. Town Cellars and Sewers are inside Quillhaven.`,rows:ZK.slice().sort((a,b)=>ZN[a].rank-ZN[b].rank||a.localeCompare(b)).map(k=>{const Z=ZN[k],q=S.quests.some(q=>q.zone===k);return{l:`${esc(Z.n)}${k==="Z001"||k==="Z005"?" (in town)":""}`,s:`Levels ${Z.lr} · ${RANKS[Z.rank][0]} rank · master: ${S.seen[Z.boss]?esc(EN[Z.boss].n):"???"}`,r:q?"Contract":canEnter(k)?"Open":"Barred",ok:canEnter(k)}}),after:drawMini})})}
@@ -1261,6 +1362,10 @@ function codeBox(restore){const v=$("veil");let cb=$("cbox");if(!cb){cb=document
   ta.select();let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true}catch(e){try{ok=document.execCommand("copy")}catch(e2){}}
   $("cmsg").textContent=ok?"Copied. Paste it somewhere safe.":"Select all the text above and copy it."}}
 
+// ---------- item pickup toasts
+const TQ=[];function itemToast(id,n){if(!IT[id]||mode==="title")return;let box=$("ltoast");if(!box){box=document.createElement("div");box.id="ltoast";$("frame").appendChild(box)}
+ const el=document.createElement("div");el.className="lt";el.innerHTML=`${icoTag(id)}<span><b>${esc(IT[id].n)}</b>${n>1?` ×${n}`:""}</span>`;box.appendChild(el);while(box.children.length>4)box.firstChild.remove();
+ setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),500)},2600)}
 }
 </script>
 </body>
