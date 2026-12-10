@@ -102,6 +102,9 @@ body.touch{justify-content:center}
 #stick.run{border-color:var(--gold)}
 body.touch{touch-action:none}
 #plist,#panel{touch-action:pan-y}
+#panel.wide{width:min(1180px,100%);max-height:96vh}
+#panel.wide .info{flex:none}
+#panel.wide #mapc{width:auto;max-width:100%;max-height:min(66vh,840px);margin:.4em auto}
 /* full-screen touch layout: the game fills the phone, controls float on top */
 body.full{padding:0;gap:0;display:block}
 body.full #frame{position:fixed;inset:0;width:100vw;height:100%;border:0;border-radius:0;box-shadow:none}
@@ -739,6 +742,66 @@ function itemIcon(id){if(ICO_CACHE[id])return ICO_CACHE[id];const I=IT[id];if(!I
  return ICO_CACHE[id]=cv.toDataURL()}
 function itemTier(id){const v=IT[id]?IT[id].val:0;return v>=50000?"t5":v>=10000?"t4":v>=1000?"t3":v>=100?"t2":"t1"}
 function icoTag(id,cls){return`<img class="ico ${itemTier(id)}${cls?" "+cls:""}" src="${itemIcon(id)}" alt="">`}
+// ---------- realm map: a crisp, illustrated map of the overworld (used by the in-game map and for export)
+function drawRealmMap(c,opt){opt=opt||{};const K=20,W=RW*K,H=RH*K;c.width=W;c.height=H;const g=c.getContext("2d"),m=getMap("realm");g.imageSmoothingEnabled=false;
+ const H2=(x,y,s)=>hsh(x,y,s);
+ const isRoad=(x,y)=>x>=0&&y>=0&&x<RW&&y<RH&&(m.t[y][x]==="="||m.t[y][x]==="H"||m.t[y][x]==="G"&&false);
+ // 1. ground, one crisp cell per tile with gentle variation
+ for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const T=TH[m.bio[y][x]]||TH.town,ch=m.t[y][x];let col=T.g;
+  if(ch==="~"||ch==="H")col=LIQ[T.wa][0];g.fillStyle=col;g.fillRect(x*K,y*K,K,K);
+  if(ch!=="~"&&ch!=="H"){const v=H2(x,y,5);if(v<.35){g.fillStyle=T.g2;g.fillRect(x*K+(v*40|0)%12,y*K+(v*97|0)%12,6,6)}}
+  else{g.fillStyle=LIQ[T.wa][1];if((x+y)%3===0){g.fillRect(x*K+4,y*K+8,8,2);g.fillRect(x*K+6,y*K+6,4,2)}}}
+ // soft shoreline
+ g.fillStyle="rgba(255,250,220,.35)";for(let y=1;y<RH-1;y++)for(let x=1;x<RW-1;x++){const w=m.t[y][x]==="~";if(!w)continue;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=m.t[y+dy][x+dx];if(n!=="~"&&n!=="H")g.fillRect(x*K+(dx>0?K-3:0),y*K+(dy>0?K-3:0),dx?3:K,dy?3:K)}}
+ // 2. terrain features on blocked tiles, back to front
+ const feat=(x,y)=>{const T=TH[m.bio[y][x]]||TH.town,X=x*K+K/2,Y=y*K+K/2,kind=T.w,v=H2(x,y,11),j=(v-.5)*5;
+  if(kind==="tree"||kind==="bigtree"){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(X+j,Y+7,9,4,0,0,7);g.fill();g.fillStyle="#5a3a1e";g.fillRect(X+j-1.5,Y+2,3,6);g.fillStyle=T.w2;g.beginPath();g.arc(X+j,Y-2,9,0,7);g.fill();g.fillStyle=T.w1;g.beginPath();g.arc(X+j-1,Y-3,7.5,0,7);g.fill();g.fillStyle="rgba(255,255,255,.18)";g.beginPath();g.arc(X+j-3,Y-6,3,0,7);g.fill()}
+  else if(kind==="pine"){g.fillStyle="#4a3420";g.fillRect(X+j-1.5,Y+4,3,5);g.fillStyle=T.w2;g.beginPath();g.moveTo(X+j,Y-12);g.lineTo(X+j+9,Y+6);g.lineTo(X+j-9,Y+6);g.fill();g.fillStyle=T.w1;g.beginPath();g.moveTo(X+j,Y-10);g.lineTo(X+j+6,Y+3);g.lineTo(X+j-6,Y+3);g.fill();g.fillStyle="#f4f8fa";g.fillRect(X+j-2,Y-9,4,3)}
+  else if(kind==="dead"){g.strokeStyle=T.w2;g.lineWidth=2.5;g.lineCap="round";g.beginPath();g.moveTo(X+j,Y+8);g.lineTo(X+j,Y-6);g.moveTo(X+j,Y-1);g.lineTo(X+j-6,Y-7);g.moveTo(X+j,Y-3);g.lineTo(X+j+6,Y-9);g.stroke();g.strokeStyle=T.w1;g.lineWidth=1.2;g.beginPath();g.moveTo(X+j+1,Y+7);g.lineTo(X+j+1,Y-5);g.stroke()}
+  else if(kind==="rock"||kind==="crystal"){const h=12+v*6;g.fillStyle=T.w2;g.beginPath();g.moveTo(X+j-11,Y+8);g.lineTo(X+j,Y+8-h-4);g.lineTo(X+j+11,Y+8);g.fill();g.fillStyle=T.w1;g.beginPath();g.moveTo(X+j-11,Y+8);g.lineTo(X+j,Y+8-h-4);g.lineTo(X+j+2,Y+8);g.fill();if(kind==="crystal"){g.fillStyle="rgba(255,255,255,.55)";g.fillRect(X+j-2,Y-h+2,2,h-4)}else if(v>.55){g.fillStyle="#f2f4f6";g.beginPath();g.moveTo(X+j-4,Y+8-h+3);g.lineTo(X+j,Y+8-h-4);g.lineTo(X+j+4,Y+8-h+3);g.fill()}}
+  else if(kind==="book"){g.fillStyle=T.w1;g.fillRect(X-8,Y-6,16,12);g.fillStyle="#efe2c0";g.fillRect(X-6,Y-4,5,8);g.fillRect(X+1,Y-4,5,8);g.fillStyle=T.w2;g.fillRect(X-1,Y-6,2,12)}
+  else{const s=8+v*3;g.fillStyle=T.w2;g.fillRect(X-s+j,Y-s+3,s*2,s*2-4);g.fillStyle=T.w1;g.fillRect(X-s+j+1,Y-s+3,s*2-3,s*2-7);g.fillStyle="rgba(0,0,0,.25)";g.fillRect(X+j-s+1,Y,s*2-3,1);g.fillRect(X+j,Y-s+3,1,s-3)}};
+ for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const ch=m.t[y][x];if(ch==="#"&&!(x<2||y<2||x>=RW-2||y>=RH-2))feat(x,y);else if(ch==="f"&&H2(x,y,3)<.5){const T=TH[m.bio[y][x]]||TH.town;g.fillStyle=T.t2;g.fillRect(x*K+6,y*K+8,3,4);g.fillRect(x*K+11,y*K+6,3,5)}}
+ // 3. roads: one bold trail joining neighbouring road tiles
+ const segs=[];for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){if(!isRoad(x,y))continue;if(isRoad(x+1,y))segs.push([x,y,x+1,y]);if(isRoad(x,y+1))segs.push([x,y,x,y+1]);
+  for(const k of OUTZ){const p=ZPOS[k];if(x===p.x&&y===p.y+1)segs.push([x,y,x,y-1])}if(x===TOWN.x&&y===TOWN.y+1)segs.push([x,y,x,y-1])}
+ const roadPath=()=>{g.beginPath();for(const [a,b,c2,d] of segs){g.moveTo(a*K+K/2,b*K+K/2);g.lineTo(c2*K+K/2,d*K+K/2)}};
+ g.lineCap="round";g.lineJoin="round";
+ g.strokeStyle="rgba(0,0,0,.28)";g.lineWidth=13;g.save();g.translate(1.5,2.5);roadPath();g.stroke();g.restore();
+ g.strokeStyle="#5a3a1c";g.lineWidth=12;roadPath();g.stroke();g.strokeStyle="#e9d29a";g.lineWidth=7.5;roadPath();g.stroke();
+ g.strokeStyle="rgba(140,100,50,.55)";g.lineWidth=1.5;g.setLineDash([5,6]);roadPath();g.stroke();g.setLineDash([]);
+ // bridges
+ for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if(m.t[y][x]==="H"){g.fillStyle="#7a4a26";const hz=isRoad(x-1,y)||isRoad(x+1,y);if(hz){g.fillRect(x*K-1,y*K+4,K+2,K-8);g.fillStyle="#a8703a";for(let i=0;i<K;i+=4)g.fillRect(x*K+i,y*K+5,2,K-10)}else{g.fillRect(x*K+4,y*K-1,K-8,K+2);g.fillStyle="#a8703a";for(let i=0;i<K;i+=4)g.fillRect(x*K+5,y*K+i,K-10,2)}}
+ // 4. frame and vignette
+ const grd=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,W*.7);grd.addColorStop(0,"rgba(255,245,220,0)");grd.addColorStop(1,"rgba(70,45,20,.28)");g.fillStyle=grd;g.fillRect(0,0,W,H);
+ g.strokeStyle="#2a1f16";g.lineWidth=10;g.strokeRect(5,5,W-10,H-10);g.strokeStyle="#c9a96a";g.lineWidth=3;g.strokeRect(13,13,W-26,H-26);
+ // compass
+ {const cx=W-70,cy=H-74;g.fillStyle="rgba(243,231,198,.9)";g.beginPath();g.arc(cx,cy,30,0,7);g.fill();g.strokeStyle="#2a1f16";g.lineWidth=2;g.stroke();
+  for(const [a,col] of [[0,"#a01c2e"],[Math.PI/2,"#2a1f16"],[Math.PI,"#2a1f16"],[-Math.PI/2,"#2a1f16"]]){g.fillStyle=col;g.beginPath();g.moveTo(cx+Math.sin(a)*24,cy-Math.cos(a)*24);g.lineTo(cx+Math.cos(a)*6,cy+Math.sin(a)*6);g.lineTo(cx-Math.cos(a)*6,cy-Math.sin(a)*6);g.fill()}
+  g.font="700 14px 'Pixelify Sans',sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#a01c2e";g.fillText("N",cx,cy-40)}
+ // 5. town badge
+ const tx=TOWN.x*K+K/2,ty=(TOWN.y-1)*K+K/2;
+ g.fillStyle="rgba(0,0,0,.3)";g.fillRect(tx-38,ty-24,80,52);g.fillStyle="#2a1f16";g.fillRect(tx-40,ty-28,80,52);g.fillStyle="#b8b0a0";g.fillRect(tx-37,ty-25,74,46);
+ [["#a01c2e",-30],["#c9a040",-8],["#3f7a6a",14]].forEach(([cl,dx])=>{g.fillStyle="#2a1f16";g.beginPath();g.moveTo(tx+dx-2,ty-6);g.lineTo(tx+dx+9,ty-18);g.lineTo(tx+dx+20,ty-6);g.fill();g.fillStyle=cl;g.beginPath();g.moveTo(tx+dx,ty-7);g.lineTo(tx+dx+9,ty-16);g.lineTo(tx+dx+18,ty-7);g.fill();g.fillStyle="#efe3c6";g.fillRect(tx+dx+1,ty-7,16,13);g.fillStyle="#5a3a1e";g.fillRect(tx+dx+7,ty,4,6)});
+ g.fillStyle="#7a6a58";g.fillRect(tx-37,ty+12,74,9);
+ // 6. labels: parchment plates placed clear of markers, roads and each other
+ const boxes=[[tx-42,ty-30,84,56]],pts=OUTZ.map(k=>({k,x:ZPOS[k].x*K+K/2,y:ZPOS[k].y*K+K/2}));for(const p of pts)boxes.push([p.x-16,p.y-16,32,32]);
+ const hit=(r)=>boxes.some(q=>r[0]<q[0]+q[2]&&q[0]<r[0]+r[2]&&r[1]<q[1]+q[3]&&q[1]<r[1]+r[3]);
+ const roadCost=r=>{let n=0;for(let y=Math.floor(r[1]/K);y<=Math.floor((r[1]+r[3])/K);y++)for(let x=Math.floor(r[0]/K);x<=Math.floor((r[0]+r[2])/K);x++)if(isRoad(x,y))n++;return n};
+ const plate=(name,sub,x,y,st)=>{g.font="700 18px 'Pixelify Sans',sans-serif";const w1=g.measureText(name).width;g.font="600 13px 'Atkinson Hyperlegible','Pixelify Sans',sans-serif";const w2=sub?g.measureText(sub).width:0;const w=Math.max(w1,w2)+18,h=sub?42:28;
+  let best=null,bc=1e9;for(const [dx,dy] of [[0,22],[0,-22-h],[22,-h/2],[-22-w,-h/2],[0,40],[0,-40-h],[28,-h-6],[-28-w,-h-6],[28,6],[-28-w,6],[0,60],[0,-60-h]]){let X=x+dx-(dx===0?w/2:0),Y=y+dy;X=Math.max(20,Math.min(W-w-20,X));Y=Math.max(20,Math.min(H-h-20,Y));const r=[X,Y,w,h];const c2=(hit(r)?1000:0)+roadCost(r)*3+Math.hypot(dx,dy)*.05;if(c2<bc){bc=c2;best=r}}
+  const [X,Y]=best;boxes.push([X-3,Y-3,w+6,h+6]);g.fillStyle="rgba(0,0,0,.3)";g.fillRect(X+2,Y+3,w,h);g.fillStyle=st==="barred"?"#ead7c8":"#f6ead0";g.fillRect(X,Y,w,h);g.strokeStyle=st==="quest"?"#c9a040":st==="barred"?"#a01c2e":"#2a1f16";g.lineWidth=st==="quest"?3:2;g.strokeRect(X+.5,Y+.5,w-1,h-1);
+  g.textAlign="center";g.textBaseline="top";g.fillStyle=st==="barred"?"#7a1424":"#2a1f16";g.font="700 18px 'Pixelify Sans',sans-serif";g.fillText(name,X+w/2,Y+5);if(sub){g.fillStyle="#6b5640";g.font="600 13px 'Atkinson Hyperlegible','Pixelify Sans',sans-serif";g.fillText(sub,X+w/2,Y+25)}};
+ plate("Quillhaven","Home town",tx,ty+8,"open");
+ // zone markers
+ for(const p of pts){const st=opt.neutral?"open":S&&S.quests.some(q=>q.zone===p.k)?"quest":canEnter(p.k)?"open":"barred",T=TH[ZT[p.k]]||TH.town;
+  g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.arc(p.x+2,p.y+3,14,0,7);g.fill();g.fillStyle="#2a1f16";g.beginPath();g.arc(p.x,p.y,14,0,7);g.fill();
+  g.fillStyle=st==="quest"?"#e0b04a":st==="barred"?"#a01c2e":"#f3e7c6";g.beginPath();g.arc(p.x,p.y,11.5,0,7);g.fill();g.fillStyle=T.w1;g.beginPath();g.arc(p.x,p.y,7,0,7);g.fill();g.fillStyle=T.g;g.beginPath();g.arc(p.x-2,p.y-2,3,0,7);g.fill();
+  if(st==="barred"){g.strokeStyle="#fff";g.lineWidth=2.5;g.beginPath();g.moveTo(p.x-5,p.y-5);g.lineTo(p.x+5,p.y+5);g.moveTo(p.x+5,p.y-5);g.lineTo(p.x-5,p.y+5);g.stroke()}}
+ for(const p of pts){const st=opt.neutral?"open":S&&S.quests.some(q=>q.zone===p.k)?"quest":canEnter(p.k)?"open":"barred";plate(ZN[p.k].n,`Lv ${ZN[p.k].lr} · ${RANKS[ZN[p.k].rank][1]} rank`,p.x,p.y,st)}
+ // 7. you are here
+ if(!opt.neutral&&S){let px_=PL.x,py_=PL.y;if(CUR.id!=="realm"){const p=CUR.zone&&ZPOS[CUR.zone];px_=p?p.x:TOWN.x;py_=p?p.y:TOWN.y-1}const ux=px_*K+K/2,uy=py_*K+K/2;g.fillStyle="#fff";g.beginPath();g.arc(ux,uy,10,0,7);g.fill();g.fillStyle="#2f6dd0";g.beginPath();g.arc(ux,uy,7,0,7);g.fill();g.strokeStyle="#2f6dd0";g.lineWidth=2;g.beginPath();g.arc(ux,uy,15+Math.sin(Date.now()/300)*2,0,7);g.stroke()}
+ return c}
 
 // ================= MAPS =================
 const MAPS={};
@@ -799,9 +862,12 @@ function buildRealm(){const m=mkMap("realm",RW,RH,".","realm","The Realm","field
  // town block
  for(let y=18;y<=20;y++)for(let x=30;x<=34;x++)t[y][x]="Q";t[20][32]="G";m.warps[wk(32,20)]={m:"town",x:14,y:19,d:3};
  const carve=(x,y)=>{if(t[y][x]==="Q"||t[y][x]==="G"||t[y][x]==="Z")return;t[y][x]=t[y][x]==="~"||t[y][x]==="H"?"H":"="};
- for(const k of OUTZ){const p=ZPOS[k],tx=p.x,ty=p.y+1;let x=TOWN.x,y=TOWN.y+1;carve(x,y);const midY=y+Math.round((ty-y)*(.35+r()*.3));
-  (m.routes=m.routes||[]).push([[x,y],[x,midY],[tx,midY],[tx,ty-1]]);
-  while(y!==midY){y+=Math.sign(midY-y);carve(x,y)}while(x!==tx){x+=Math.sign(tx-x);carve(x,y)}while(y!==ty){y+=Math.sign(ty-y);carve(x,y)}}
+ // road network: a branching tree (each zone joins the nearest place already on the network), so no two roads run side by side
+ const nodes=[{x:TOWN.x,y:TOWN.y+1,k:"town"}],left=OUTZ.map(k=>({x:ZPOS[k].x,y:ZPOS[k].y+1,k}));m.routes=[];
+ const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+ while(left.length){let bi=0,bn=null,bd=1e9;left.forEach((b,i)=>{for(const a of nodes){const d=dist(a,b)+(a.k==="town"?-2:0);if(d<bd){bd=d;bi=i;bn=a}}});const B=left.splice(bi,1)[0],A=bn;
+  const corner=B.y<A.y?[B.x,A.y]:[A.x,B.y];m.routes.push([[A.x,A.y],corner,[B.x,B.y]]);
+  let x=A.x,y=A.y;carve(x,y);const step=(tx,ty)=>{while(x!==tx||y!==ty){if(x!==tx)x+=Math.sign(tx-x);else y+=Math.sign(ty-y);carve(x,y)}};step(corner[0],corner[1]);step(B.x,B.y);nodes.push(B)}
  for(const k of OUTZ){const p=ZPOS[k];for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){const X=p.x+dx,Y=p.y+dy;if(t[Y][X]==="#"||t[Y][X]==="~")t[Y][X]="."}t[p.y][p.x]="Z";m.warps[wk(p.x,p.y)]={m:k,zone:k};m.objs.push({k:"ent",z:k,x:p.x,y:p.y})}
  t[22][34]="S";m.signs[wk(34,22)]="QUILLHAVEN\nThe roads from here lead to every corner of the realm.\nThe guild only lets you into a zone at its rank, or with a contract there.";
  return m}
@@ -1126,7 +1192,7 @@ $("box").addEventListener("click",()=>{if(mode==="dlg")pressA()});
 $("choices").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b||!DLG)return;DLG.sel=+b.dataset.o;DLG.shown=DLG.lines[DLG.i].length;dlgA()});
 // ---------- panels
 function panel(build,onClose){const parent=P;P={build,sel:-1,msg:"",onClose,parent};if(!parent)P.prev=mode;mode="panel";renderPanel();$("veil").classList.add("on")}
-function renderPanel(){const d=P.build();P.rows=d.rows;$("ptitle").textContent=d.title;$("pinfo").innerHTML=(P.msg?`<b>${esc(P.msg)}</b>`:"")+(d.info?`<div>${d.info}</div>`:"");
+function renderPanel(){const d=P.build();$("panel").classList.toggle("wide",!!P.isMap);P.rows=d.rows;$("ptitle").textContent=d.title;$("pinfo").innerHTML=(P.msg?`<b>${esc(P.msg)}</b>`:"")+(d.info?`<div>${d.info}</div>`:"");
  const sel=d.rows.map((r,i)=>r.fn&&!r.dis?i:-1).filter(i=>i>=0);if(!sel.includes(P.sel))P.sel=sel[0]??-1;
  $("plist").innerHTML=d.rows.map((r,i)=>r.h?`<div class="ph">${r.h}</div>`:`<button class="prow${i===P.sel?" sel":""}${r.dis?" dim":""}${r.ic?" hasic":""}" data-i="${i}" ${r.fn&&!r.dis?"":"disabled"}>${r.ic?icoTag(r.ic):""}<span class="l"><b>${r.l}</b>${r.s?`<small>${r.s}</small>`:""}${r.bar!=null?`<div class="prog"><i style="width:${r.bar}%"></i></div>`:""}</span><span class="r${r.ok?" ok":""}">${r.r||""}</span></button>`).join("")||`<p style="padding:.5em;color:var(--soft)">${d.empty||"Nothing here."}</p>`;
  if(d.after)d.after();const el=$("plist").querySelector(".sel");if(el)el.scrollIntoView({block:"nearest"});hud()}
@@ -1268,25 +1334,8 @@ function packPanel(){panel(()=>{const items=Object.keys(S.bag).sort((a,b)=>"cwax
   return{ic:k,l:`${I.n} ×${S.bag[k]}`,s:itemTxt(k),r,dis,fn}})}})}
 function questPanel(){panel(()=>({title:"Contracts",info:"Finished contracts are paid by Wren, the guild clerk.",empty:"No contracts. Visit the notice board in the guild hall.",rows:S.quests.map(q=>{const done=qGot(q)>=q.need;return{...qLine(q,true),r:done?"Done":P&&P.ab===q.id?"Sure?":"Abandon",ok:done,dis:done,fn:()=>{if(P.ab!==q.id){P.ab=q.id;return}S.quests=S.quests.filter(x=>x!==q);if(q.story!=null)S.board.unshift(q);log(`Abandoned "${q.title}".`);P.ab=null;return`Abandoned ${q.title}.`}}})}))}
 function bestPanel(){panel(()=>{const ids=Object.keys(EN);return{title:"Bestiary",info:`Seen ${Object.keys(S.seen).length} of ${ids.length} · defeated ${Object.keys(S.kills).length} kinds · ${fmt(Object.values(S.kills).reduce((a,b)=>a+b,0))} creatures in all`,rows:ids.map(e=>{const E=EN[e],z=ZK.find(k=>ZN[k].pool.includes(e)||ZN[k].boss===e);return S.seen[e]?{l:`${e.slice(1)} · ${esc(E.n)}`,s:`Lv ${E.lvl} · HP ${fmt(E.hp)} · attack ${fmt(E.atk)}${z?` · ${esc(ZN[z].n)}${ZN[z].boss===e?" (master)":""}`:""}`,r:S.kills[e]?`×${S.kills[e]}`:"seen"}:{l:`${e.slice(1)} · ???`,s:z?`Somewhere in ${esc(ZN[z].n)}`:"",dim:1}})}})}
-function mapPanel(){panel(()=>{if(P)P.isMap=1;return({title:"Realm map",info:`<canvas id="mapc" width="${RW*15}" height="${RH*15}"></canvas>Red: barred · light: open · gold: contract there · blue dot: you. Town Cellars and Sewers are inside Quillhaven.`,rows:ZK.slice().sort((a,b)=>ZN[a].rank-ZN[b].rank||a.localeCompare(b)).map(k=>{const Z=ZN[k],q=S.quests.some(q=>q.zone===k);return{l:`${esc(Z.n)}${k==="Z001"||k==="Z005"?" (in town)":""}`,s:`Levels ${Z.lr} · ${RANKS[Z.rank][0]} rank · master: ${S.seen[Z.boss]?esc(EN[Z.boss].n):"???"}`,r:q?"Contract":canEnter(k)?"Open":"Barred",ok:canEnter(k)}}),after:drawMini})})}
-function drawMini(){const c=$("mapc");if(!c)return;const K=15,W=RW*K,H=RH*K,g=c.getContext("2d"),m=getMap("realm");
- const o=document.createElement("canvas");o.width=RW;o.height=RH;const og=o.getContext("2d");
- for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const ch=m.t[y][x],T=TH[m.bio[y][x]];og.fillStyle=ch==="~"||ch==="H"?LIQ[T.wa][0]:ch==="#"?shade(T.w1,.15):T.g;og.fillRect(x,y,1,1)}
- g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(o,0,0,W,H);
- const grd=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.65);grd.addColorStop(0,"rgba(255,245,220,0)");grd.addColorStop(1,"rgba(60,40,20,.35)");g.fillStyle=grd;g.fillRect(0,0,W,H);
- const road=[];for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if(m.t[y][x]==="="||m.t[y][x]==="H")road.push([x,y]);
- g.lineCap="round";g.lineJoin="round";for(const [col,lw] of [["#6b4a2a",8],["#ecd9aa",4.5]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(const rt of m.routes){rt.forEach(([x,y],i)=>i?g.lineTo(x*K+K/2,y*K+K/2):g.moveTo(x*K+K/2,y*K+K/2))}g.stroke()}
- const tx=32*K+K/2,ty=19*K+K/2;g.fillStyle="#2a1f16";g.fillRect(tx-34,ty-24,68,44);g.fillStyle="#9a9284";g.fillRect(tx-31,ty-21,62,38);[["#a01c2e",-24],["#c9a040",-6],["#3f7a6a",12]].forEach(([cl,dx])=>{g.fillStyle=cl;g.fillRect(tx+dx,ty-14,14,10);g.fillStyle="#eadfc4";g.fillRect(tx+dx,ty-4,14,9)});
- const labels=[];const place=(text,x,y,font,col)=>{g.font=font;const w=g.measureText(text).width,h=parseInt(font.match(/(\d+)px/)[1]);
-  for(const [lx,ly] of [[x-w/2,y+16],[x-w/2,y-16-h],[x+16,y-h/2],[x-16-w,y-h/2],[x-w/2,y+30],[x-w/2,y-30-h]]){const X=Math.max(4,Math.min(W-w-4,lx)),Y=Math.max(4,Math.min(H-h-6,ly)),r=[X-3,Y-2,w+6,h+6];if(!labels.some(q=>r[0]<q[0]+q[2]&&q[0]<r[0]+r[2]&&r[1]<q[1]+q[3]&&q[1]<r[1]+r[3])||lx===x-w/2+0&&false){labels.push(r);g.textBaseline="top";g.lineJoin="round";g.lineWidth=5;g.strokeStyle="rgba(243,231,198,.92)";g.strokeText(text,X,Y);g.fillStyle=col;g.fillText(text,X,Y);return}}
-  const X=Math.max(4,Math.min(W-w-4,x-w/2)),Y=Math.min(H-h-6,y+16);g.textBaseline="top";g.lineWidth=5;g.strokeStyle="rgba(243,231,198,.92)";g.strokeText(text,X,Y);g.fillStyle=col;g.fillText(text,X,Y)};
- const pts=OUTZ.map(k=>({k,x:ZPOS[k].x*K+K/2,y:ZPOS[k].y*K+K/2}));
- for(const p of pts){const q=S.quests.some(q=>q.zone===p.k),open=canEnter(p.k);g.fillStyle="#2a1f16";g.beginPath();g.arc(p.x,p.y,10,0,7);g.fill();g.fillStyle=q?"#e0b04a":open?"#f3e7c6":"#a01c2e";g.beginPath();g.arc(p.x,p.y,7.5,0,7);g.fill();labels.push([p.x-11,p.y-11,22,22])}
- labels.push([tx-36,ty-26,72,48]);
- let px_=PL.x,py_=PL.y;if(CUR.id!=="realm"){const p=CUR.zone&&ZPOS[CUR.zone];px_=p?p.x:32;py_=p?p.y:19}const ux=px_*K+K/2,uy=py_*K+K/2;
- place("Quillhaven",tx,ty+12,"700 21px 'Pixelify Sans',sans-serif","#2a1f16");
- for(const p of pts)place(ZN[p.k].n,p.x,p.y,"600 18px 'Pixelify Sans',sans-serif",canEnter(p.k)?"#2a1f16":"#7a1424");
- g.fillStyle="#fff";g.beginPath();g.arc(ux,uy,9,0,7);g.fill();g.fillStyle="#2f6dd0";g.beginPath();g.arc(ux,uy,6,0,7);g.fill()}
+function mapPanel(){panel(()=>{if(P)P.isMap=1;return({title:"Realm map",info:`<canvas id="mapc" width="${RW*15}" height="${RH*15}"></canvas>Red with a cross: barred · light: open · gold: you have a contract there · blue dot: you. Town Cellars and Sewers are inside Quillhaven.`,rows:ZK.slice().sort((a,b)=>ZN[a].rank-ZN[b].rank||a.localeCompare(b)).map(k=>{const Z=ZN[k],q=S.quests.some(q=>q.zone===k);return{l:`${esc(Z.n)}${k==="Z001"||k==="Z005"?" (in town)":""}`,s:`Levels ${Z.lr} · ${RANKS[Z.rank][0]} rank · master: ${S.seen[Z.boss]?esc(EN[Z.boss].n):"???"}`,r:q?"Contract":canEnter(k)?"Open":"Barred",ok:canEnter(k)}}),after:drawMini})})}
+function drawMini(){const c=$("mapc");if(c)drawRealmMap(c)}
 function journalPanel(){panel(()=>({title:"Journal",rows:S.log.slice(0,60).map(l=>({l:`<span style="color:var(--wax)">Day ${l.day}</span> ${esc(l.t)}`,r:l.amt==null?"":`<span class="${l.amt>0?"up":"down"}">${l.amt>0?"+":"−"}${fmt(Math.abs(l.amt))}</span>`}))}))}
 function statusPanel(){panel(()=>{const nx=LV[S.lvl][0];return{title:"Status",info:`<b>Level ${S.lvl}</b> · XP ${nx===Infinity?"max":`${fmt(S.xp)} / ${fmt(nx)}`}<br>HP <b>${fmt(S.hp)} / ${fmt(maxHp())}</b>${S.poison?" (poisoned)":""} · attack <b>${fmt(atk())}</b> · defence <b>${fmt(def())}</b><br>Guild rank <b>${rankName()}</b> · ${fmt(S.gxp)} guild XP<br>Purse <b>${fmt(S.gold)} gp</b> · day ${S.day} · fallen ${S.deaths} times${S.won?"<br><b>The Ledger Devourer is defeated.</b>":""}`,
  rows:S.comp?[{l:`Travelling with ${esc(S.comp.name)}`,s:"Takes 10% of each contract's pay",r:P&&P.part?"Sure?":"Part ways",fn:()=>{if(!P.part){P.part=1;return}log(`${S.comp.name} heads off on their own road.`);const nm=S.comp.name;S.comp=null;P.part=0;return`${nm} heads back to the guild hall.`}}]:[{l:"Travelling alone",s:S.rank>=2?"Hire a party member in the guild hall":"Party members can be hired at Copper rank"}]}})}
@@ -1344,7 +1393,7 @@ function drawTitle(){$("title").innerHTML=`<h1>Quillhaven<br>Ledger</h1><p>A poc
 function titleNav(d){tsel=(tsel+(d===3?TOPTS.length-1:d===0?1:0))%TOPTS.length;sfx("blip");drawTitle()}
 function titlePick(){audioInit();TOPTS[tsel][1]()}
 $("title").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){tsel=+b.dataset.t;titlePick()}});
-function boot(fresh_){$("title").style.display="none";const p=S.pos;let ok=false;try{getMap(p.m);ok=true}catch(e){}if(!ok)Object.assign(p,fresh().pos);mode="walk";loadMap(p.m,p.x,p.y,p.d);hud();fit();save();
+function boot(fresh_){$("title").style.display="none";const p=S.pos;let ok=false;try{getMap(p.m);ok=true}catch(e){}if(!ok)Object.assign(p,fresh().pos);mode="walk";loadMap(p.m,p.x,p.y,p.d);try{const ch=tileAt(p.x,p.y);if(ch==="#"||ch==="~"||!passable(p.x,p.y))unstuck()}catch(e){}hud();fit();save();
  if(S.fight){mode="battle";BT.show=true;BT.msgs=[`The ${EN[S.fight.e].n} is still here!`];BT.phase="msg";BT.after=null;playSong(S.fight.boss?"boss":"battle");drawBattleUI();return}
  if(fresh_)intro();else if(S.event)afterDay()}
 function intro(){say(["You walk through the south gate of Quillhaven with 15 gold, two potions and no sword.","The guild hall is the big building with the red roof. Its notice board has work.","Walk with the arrows or the pad. Press A to talk, read and open. Press B for the menu."],null)}
