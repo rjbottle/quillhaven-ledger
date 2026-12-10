@@ -104,7 +104,13 @@ body.touch{touch-action:none}
 #plist,#panel{touch-action:pan-y}
 #panel.wide{width:min(1180px,100%);max-height:96vh}
 #panel.wide .info{flex:none}
-#panel.wide #mapc{width:auto;max-width:100%;max-height:min(66vh,840px);margin:.4em auto}
+#mapwrap{position:relative;overflow:hidden;touch-action:none;border:3px solid #2a1f16;border-radius:6px;margin:.4em auto;width:fit-content;max-width:100%;cursor:grab;background:#2a1f16}
+#mapwrap.zoomed{cursor:move}
+#mapwrap #mapc{display:block;border:0;margin:0;border-radius:0;transform-origin:0 0;width:auto;max-width:100%;max-height:min(66vh,840px)}
+.mapbtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.mapbtns button{width:40px;height:40px;border-radius:8px;border:2px solid #2a1f16;background:#f6ead0e8;font:700 22px/1 system-ui,sans-serif;color:#2a1f16;box-shadow:0 2px 0 #0006}
+.maphint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:#2a1f16d8;color:var(--parch);font-size:13px;padding:3px 10px;border-radius:99px;pointer-events:none;white-space:nowrap;transition:opacity .6s}
+.maphint.gone{opacity:0}
 /* full-screen touch layout: the game fills the phone, controls float on top */
 body.full{padding:0;gap:0;display:block}
 body.full #frame{position:fixed;inset:0;width:100vw;height:100%;border:0;border-radius:0;box-shadow:none}
@@ -743,7 +749,7 @@ function itemIcon(id){if(ICO_CACHE[id])return ICO_CACHE[id];const I=IT[id];if(!I
 function itemTier(id){const v=IT[id]?IT[id].val:0;return v>=50000?"t5":v>=10000?"t4":v>=1000?"t3":v>=100?"t2":"t1"}
 function icoTag(id,cls){return`<img class="ico ${itemTier(id)}${cls?" "+cls:""}" src="${itemIcon(id)}" alt="">`}
 // ---------- realm map: a crisp, illustrated map of the overworld (used by the in-game map and for export)
-function drawRealmMap(c,opt){opt=opt||{};const K=20,W=RW*K,H=RH*K;c.width=W;c.height=H;const g=c.getContext("2d"),m=getMap("realm");g.imageSmoothingEnabled=false;
+function drawRealmMap(c,opt){opt=opt||{};const K=20,W=RW*K,H=RH*K,sc=opt.scale||1;c.width=W*sc;c.height=H*sc;const g=c.getContext("2d"),m=getMap("realm");g.setTransform(sc,0,0,sc,0,0);g.imageSmoothingEnabled=false;
  const H2=(x,y,s)=>hsh(x,y,s);
  const isRoad=(x,y)=>x>=0&&y>=0&&x<RW&&y<RH&&(m.t[y][x]==="="||m.t[y][x]==="H"||m.t[y][x]==="G"&&false);
  // 1. ground, one crisp cell per tile with gentle variation
@@ -869,7 +875,8 @@ function buildRealm(){const m=mkMap("realm",RW,RH,".","realm","The Realm","field
   const corner=B.y<A.y?[B.x,A.y]:[A.x,B.y];m.routes.push([[A.x,A.y],corner,[B.x,B.y]]);
   let x=A.x,y=A.y;carve(x,y);const step=(tx,ty)=>{while(x!==tx||y!==ty){if(x!==tx)x+=Math.sign(tx-x);else y+=Math.sign(ty-y);carve(x,y)}};step(corner[0],corner[1]);step(B.x,B.y);nodes.push(B)}
  for(const k of OUTZ){const p=ZPOS[k];for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){const X=p.x+dx,Y=p.y+dy;if(t[Y][X]==="#"||t[Y][X]==="~")t[Y][X]="."}t[p.y][p.x]="Z";m.warps[wk(p.x,p.y)]={m:k,zone:k};m.objs.push({k:"ent",z:k,x:p.x,y:p.y})}
- t[22][34]="S";m.signs[wk(34,22)]="QUILLHAVEN\nThe roads from here lead to every corner of the realm.\nThe guild only lets you into a zone at its rank, or with a contract there.";
+ let sg=[34,22];for(const [sx,sy] of [[35,20],[29,20],[35,19],[29,19],[36,20],[28,20],[34,24],[30,24],[35,23],[29,23]]){const c=t[sy][sx];const nearRoad=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>t[sy+dy][sx+dx]==="=");if((c==="."||c==="f")&&nearRoad){sg=[sx,sy];break}}if(sg[0]===34&&sg[1]===22){for(const [sx,sy] of [[35,20],[29,20],[36,21],[28,21]]){const c=t[sy][sx];if(c==="."||c==="f"||c==="#"){sg=[sx,sy];break}}}
+ t[sg[1]][sg[0]]="S";m.signs[wk(sg[0],sg[1])]="QUILLHAVEN\nThe roads from here lead to every corner of the realm.\nThe guild only lets you into a zone at its rank, or with a contract there.";
  return m}
 // ---- zones
 const ZW=28,ZH=24;
@@ -1335,7 +1342,25 @@ function packPanel(){panel(()=>{const items=Object.keys(S.bag).sort((a,b)=>"cwax
 function questPanel(){panel(()=>({title:"Contracts",info:"Finished contracts are paid by Wren, the guild clerk.",empty:"No contracts. Visit the notice board in the guild hall.",rows:S.quests.map(q=>{const done=qGot(q)>=q.need;return{...qLine(q,true),r:done?"Done":P&&P.ab===q.id?"Sure?":"Abandon",ok:done,dis:done,fn:()=>{if(P.ab!==q.id){P.ab=q.id;return}S.quests=S.quests.filter(x=>x!==q);if(q.story!=null)S.board.unshift(q);log(`Abandoned "${q.title}".`);P.ab=null;return`Abandoned ${q.title}.`}}})}))}
 function bestPanel(){panel(()=>{const ids=Object.keys(EN);return{title:"Bestiary",info:`Seen ${Object.keys(S.seen).length} of ${ids.length} · defeated ${Object.keys(S.kills).length} kinds · ${fmt(Object.values(S.kills).reduce((a,b)=>a+b,0))} creatures in all`,rows:ids.map(e=>{const E=EN[e],z=ZK.find(k=>ZN[k].pool.includes(e)||ZN[k].boss===e);return S.seen[e]?{l:`${e.slice(1)} · ${esc(E.n)}`,s:`Lv ${E.lvl} · HP ${fmt(E.hp)} · attack ${fmt(E.atk)}${z?` · ${esc(ZN[z].n)}${ZN[z].boss===e?" (master)":""}`:""}`,r:S.kills[e]?`×${S.kills[e]}`:"seen"}:{l:`${e.slice(1)} · ???`,s:z?`Somewhere in ${esc(ZN[z].n)}`:"",dim:1}})}})}
 function mapPanel(){panel(()=>{if(P)P.isMap=1;return({title:"Realm map",info:`<canvas id="mapc" width="${RW*15}" height="${RH*15}"></canvas>Red with a cross: barred · light: open · gold: you have a contract there · blue dot: you. Town Cellars and Sewers are inside Quillhaven.`,rows:ZK.slice().sort((a,b)=>ZN[a].rank-ZN[b].rank||a.localeCompare(b)).map(k=>{const Z=ZN[k],q=S.quests.some(q=>q.zone===k);return{l:`${esc(Z.n)}${k==="Z001"||k==="Z005"?" (in town)":""}`,s:`Levels ${Z.lr} · ${RANKS[Z.rank][0]} rank · master: ${S.seen[Z.boss]?esc(EN[Z.boss].n):"???"}`,r:q?"Contract":canEnter(k)?"Open":"Barred",ok:canEnter(k)}}),after:drawMini})})}
-function drawMini(){const c=$("mapc");if(c)drawRealmMap(c)}
+function drawMini(){const c=$("mapc");if(!c)return;drawRealmMap(c,{scale:2});mapViewer(c)}
+// pinch, wheel, drag and buttons to zoom and pan the realm map
+function mapViewer(c){if(c.parentNode.id==="mapwrap")return;const w=document.createElement("div");w.id="mapwrap";c.parentNode.insertBefore(w,c);w.appendChild(c);
+ const bar=document.createElement("div");bar.className="mapbtns";bar.innerHTML='<button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z="0.625" aria-label="Zoom out">−</button><button type="button" data-z="0" aria-label="Reset zoom">⤢</button>';w.appendChild(bar);
+ const hint=document.createElement("div");hint.className="maphint";hint.textContent="Pinch, scroll or use + to zoom · drag to move";w.appendChild(hint);
+ const V={s:1,x:0,y:0};const pts=new Map();let pinch=null,drag=null;
+ const clamp=()=>{const W=w.clientWidth,H=w.clientHeight;V.s=Math.max(1,Math.min(5,V.s));V.x=Math.min(0,Math.max(W-W*V.s,V.x));V.y=Math.min(0,Math.max(H-H*V.s,V.y))};
+ const apply=()=>{clamp();c.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;w.classList.toggle("zoomed",V.s>1.01)};
+ const zoomAt=(f,px,py)=>{const ns=Math.max(1,Math.min(5,V.s*f));const k=ns/V.s;V.x=px-(px-V.x)*k;V.y=py-(py-V.y)*k;V.s=ns;apply()};
+ bar.addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;const z=+b.dataset.z;if(!z){V.s=1;V.x=0;V.y=0;apply();return}zoomAt(z,w.clientWidth/2,w.clientHeight/2)});
+ w.addEventListener("wheel",e=>{e.preventDefault();const r=w.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ w.addEventListener("dblclick",e=>{const r=w.getBoundingClientRect();if(V.s>2.5){V.s=1;V.x=0;V.y=0;apply()}else zoomAt(2,e.clientX-r.left,e.clientY-r.top)});
+ w.addEventListener("pointerdown",e=>{if(e.target.closest(".mapbtns"))return;w.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);hint.classList.add("gone");
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:V.s};drag=null}else if(pts.size===1)drag={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y}});
+ w.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);const r=w.getBoundingClientRect();
+  if(pinch&&pts.size>=2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const mx=(a[0]+b[0])/2-r.left,my=(a[1]+b[1])/2-r.top;zoomAt(pinch.s*d/pinch.d/V.s,mx,my)}
+  else if(drag){V.x=drag.vx+e.clientX-drag.x;V.y=drag.vy+e.clientY-drag.y;apply()}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===1){const [p]=[...pts.values()];drag={x:p[0],y:p[1],vx:V.x,vy:V.y}}else if(!pts.size)drag=null};
+ for(const ev of ["pointerup","pointercancel"])w.addEventListener(ev,up);apply()}
 function journalPanel(){panel(()=>({title:"Journal",rows:S.log.slice(0,60).map(l=>({l:`<span style="color:var(--wax)">Day ${l.day}</span> ${esc(l.t)}`,r:l.amt==null?"":`<span class="${l.amt>0?"up":"down"}">${l.amt>0?"+":"−"}${fmt(Math.abs(l.amt))}</span>`}))}))}
 function statusPanel(){panel(()=>{const nx=LV[S.lvl][0];return{title:"Status",info:`<b>Level ${S.lvl}</b> · XP ${nx===Infinity?"max":`${fmt(S.xp)} / ${fmt(nx)}`}<br>HP <b>${fmt(S.hp)} / ${fmt(maxHp())}</b>${S.poison?" (poisoned)":""} · attack <b>${fmt(atk())}</b> · defence <b>${fmt(def())}</b><br>Guild rank <b>${rankName()}</b> · ${fmt(S.gxp)} guild XP<br>Purse <b>${fmt(S.gold)} gp</b> · day ${S.day} · fallen ${S.deaths} times${S.won?"<br><b>The Ledger Devourer is defeated.</b>":""}`,
  rows:S.comp?[{l:`Travelling with ${esc(S.comp.name)}`,s:"Takes 10% of each contract's pay",r:P&&P.part?"Sure?":"Part ways",fn:()=>{if(!P.part){P.part=1;return}log(`${S.comp.name} heads off on their own road.`);const nm=S.comp.name;S.comp=null;P.part=0;return`${nm} heads back to the guild hall.`}}]:[{l:"Travelling alone",s:S.rank>=2?"Hire a party member in the guild hall":"Party members can be hired at Copper rank"}]}})}
