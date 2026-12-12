@@ -1247,7 +1247,7 @@ let CUR=null,mode="title",frame=0,held=null,runKey=false,kbDirs=[],touchDir=null
 const PL={x:14,y:19,fx:14,fy:19,d:3,prog:1,px:224,py:304,vx:0,vy:0,dist:0,trail:[],moving:false};
 const FO={x:14,y:19,fx:14,fy:19,d:3,prog:1,px:224,py:304,moving:false};
 let touchV=null;
-const FX={ehit:0,phit:0};
+const FX={ehit:0,phit:0};let VIEW_OX=0,VIEW_OY=0;
 let TR=null,FADE=null,DLG=null,P=null;
 const BT={phase:"msg",sel:0,msgs:[],after:null};
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -1319,14 +1319,14 @@ const DECOQ=[],ENTQ=[];function render(){cx.imageSmoothingEnabled=false;
  const px_=PL.px,py_=PL.py;
  let ox=CUR.W*TS<=CW?(CUR.W*TS-CW)/2:Math.max(0,Math.min(CUR.W*TS-CW,px_-CW/2+8)),oy=CUR.H*TS<=CH?(CUR.H*TS-CH)/2:Math.max(0,Math.min(CUR.H*TS-CH,py_-CH/2+8));
  if(mode==="title")ox=Math.max(0,Math.min(CUR.W*TS-CW,(Math.sin(frame/400)+1)/2*(CUR.W*TS-CW)));
- ox=Math.round(ox);oy=Math.round(oy);const x0=Math.floor(ox/TS),y0=Math.floor(oy/TS);
+ ox=Math.round(ox);oy=Math.round(oy);VIEW_OX=ox;VIEW_OY=oy;const x0=Math.floor(ox/TS),y0=Math.floor(oy/TS);
  const water=(frame>>5)%2?"~1":"~",open=lairOpen();
  DECOQ.length=0;ENTQ.length=0;for(let ty=y0-1;ty<=y0+VH+2;ty++)for(let tx=x0-1;tx<=x0+VW+1;tx++){let ch=tileAt(tx,ty);const th=themeAt(tx,ty);
   if(ch==null)ch=CUR.id.startsWith("in:")?"v":"#";
   let v=Math.floor(hsh(tx,ty,3)*4);if(ch==="~")ch=water;else if(ch==="L"&&open)ch="l";else if(ch==="C"&&!chestReady(tx,ty))ch="Co";else if(ch==="w")v=hsh(tx,ty,8)<.3?1:0;
   if(ch==="H"){const wat=n=>n==="~"||n==="~1"||n==null,u=wat(tileAt(tx,ty-1)),d=wat(tileAt(tx,ty+1)),l=wat(tileAt(tx-1,ty)),r=wat(tileAt(tx+1,ty));cx.drawImage(bridgeTile(th,(u?1:0)|(d?2:0)|(l?4:0)|(r?8:0),v),tx*TS-ox,ty*TS-oy);continue}
   if(ch==="="&&!(TH[th]&&TH[th].dark)&&!CUR.id.startsWith("in:")){let mask=0,bit=0;const rd=n=>n==="="||n==="H"||n==="G"||n==="E"||n==="Z"||n==="D";for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;if(rd(tileAt(tx+dx,ty+dy)))mask|=1<<bit;bit++}cx.drawImage(roadTile(th,mask,v),tx*TS-ox,ty*TS-oy);continue}
-  if(ch==="#"&&(CUR.id==="realm"||!(TH[th]&&TH[th].dark)&&!CUR.id.startsWith("in:")&&["tree","bigtree","pine","dead","rock","crystal"].includes((TH[th]||{}).w))){cx.drawImage(tileImg(th,".",v),tx*TS-ox,ty*TS-oy);const vv=Math.floor(hsh(tx,ty,5)*4),sp=decoSprite(th,vv),jx=Math.round((hsh(tx,ty,6)-.5)*6),jy=Math.round((hsh(tx,ty,7)-.5)*4);DECOQ.push({y:ty+.5,f:()=>{const bx=tx*TS-ox+8+jx,by=ty*TS-oy+15+jy;cx.fillStyle="rgba(10,20,5,.28)";cx.beginPath();cx.ellipse(bx+3,by-1,sp.width*.42,4,0,0,7);cx.fill();const sx0=bx-sp.width/2,sy0=by+1-sp.height,qx=PL.px-ox,qy=PL.py-oy-9,near=PL.py/TS<ty+.45&&qx+14>sx0+2&&qx+2<sx0+sp.width-2&&qy+20>sy0+2&&qy<by;if(near)cx.globalAlpha=.38;cx.drawImage(sp,bx-sp.width/2,by+1-sp.height);cx.globalAlpha=1}});continue}
+  if(ch==="#"&&(CUR.id==="realm"||!(TH[th]&&TH[th].dark)&&!CUR.id.startsWith("in:")&&["tree","bigtree","pine","dead","rock","crystal"].includes((TH[th]||{}).w))){cx.drawImage(tileImg(th,".",v),tx*TS-ox,ty*TS-oy);const vv=Math.floor(hsh(tx,ty,5)*4),sp=decoSprite(th,vv),jx=Math.round((hsh(tx,ty,6)-.5)*6),jy=Math.round((hsh(tx,ty,7)-.5)*4);DECOQ.push({y:ty+1+jy/16,f:()=>{const bx=tx*TS-ox+8+jx,by=ty*TS-oy+15+jy;cx.fillStyle="rgba(10,20,5,.28)";cx.beginPath();cx.ellipse(bx+3,by-1,sp.width*.42,4,0,0,7);cx.fill();const sx0=bx-sp.width/2,sy0=by+1-sp.height;if(hidesHero(sx0,sy0,sp.width,sp.height,ty*TS+16+jy))cx.globalAlpha=.38;cx.drawImage(sp,bx-sp.width/2,by+1-sp.height);cx.globalAlpha=1}});continue}
   if(ch==="#"&&TH[th]&&(TH[th].w==="ruin"||TH[th].w==="book")&&!TH[th].dark&&!CUR.id.startsWith("in:")){let mask=0,bit=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const n=tileAt(tx+dx,ty+dy);if(n!=null&&n!=="#")mask|=1<<bit;bit++}cx.drawImage(wallBlock(th,mask,v),tx*TS-ox,ty*TS-oy);continue}
   if(ch==="#"&&TH[th]&&TH[th].dark&&!CUR.id.startsWith("in:")){let mask=0,bit=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const n=tileAt(tx+dx,ty+dy);if(n!=null&&n!=="#")mask|=1<<bit;bit++}cx.drawImage(dungeonWall(th,mask),tx*TS-ox,ty*TS-oy);continue}
   cx.drawImage(tileImg(ch==="~"||ch==="~1"?th:th,ch,v),tx*TS-ox,ty*TS-oy);
@@ -1338,10 +1338,10 @@ const DECOQ=[],ENTQ=[];function render(){cx.imageSmoothingEnabled=false;
  for(const o of CUR.objs){if(o.k==="bld")drawBld(o,ox,oy);else if(o.k==="ent")drawEnt(o,ox,oy)}
  if(CUR.id==="realm")drawTown(ox,oy);
  const list=DECOQ.slice();
- for(const n of visibleNpcs())list.push({y:lerp(n.fy,n.y,n.prog),f:()=>drawChar(cx,lerp(n.fx,n.x,n.prog)*TS-ox,lerp(n.fy,n.y,n.prog)*TS-oy-3,n.d,n.prog<1?(n.prog<.5?1:0):0,PALS[n.pal])});
- if(S&&S.comp&&Math.hypot(FO.px-PL.px,FO.py-PL.py)>4){const pal=PALS[(COMPS[S.comp.name]||["hale"])[0]];list.push({y:FO.py/TS-.01,f:()=>drawChar(cx,FO.px-ox,FO.py-oy-3,FO.d,FO.moving?[0,2,0,1][Math.floor(PL.dist/7)%4]:0,pal)})}
- if(CUR.lair&&S&&!bossLeft(CUR.zone)){const L=CUR.lair,s=foeSprite(ZN[CUR.zone].boss);list.push({y:L.by,f:()=>{if(s){const b=Math.sin(frame/20)*1.5;cx.drawImage(s,L.bx*TS-ox-4,Math.round(L.by*TS-oy-8+b),24,24)}}})}
- if(mode!=="title")list.push({y:PL.py/TS,f:()=>drawChar(cx,px_-ox,py_-oy-3,PL.d,PL.moving?[0,1,0,2][Math.floor(PL.dist/7)%4]:0,PALS.hero)});
+ for(const n of visibleNpcs())list.push({y:lerp(n.fy,n.y,n.prog)+.75,f:()=>drawChar(cx,lerp(n.fx,n.x,n.prog)*TS-ox,lerp(n.fy,n.y,n.prog)*TS-oy-3,n.d,n.prog<1?(n.prog<.5?1:0):0,PALS[n.pal])});
+ if(S&&S.comp&&Math.hypot(FO.px-PL.px,FO.py-PL.py)>4){const pal=PALS[(COMPS[S.comp.name]||["hale"])[0]];list.push({y:(FO.py+12)/TS-.01,f:()=>drawChar(cx,FO.px-ox,FO.py-oy-3,FO.d,FO.moving?[0,2,0,1][Math.floor(PL.dist/7)%4]:0,pal)})}
+ if(CUR.lair&&S&&!bossLeft(CUR.zone)){const L=CUR.lair,s=foeSprite(ZN[CUR.zone].boss);list.push({y:L.by+.75,f:()=>{if(s){const b=Math.sin(frame/20)*1.5;cx.drawImage(s,L.bx*TS-ox-4,Math.round(L.by*TS-oy-8+b),24,24)}}})}
+ if(mode!=="title")list.push({y:(PL.py+12)/TS,f:()=>drawChar(cx,px_-ox,py_-oy-3,PL.d,PL.moving?[0,1,0,2][Math.floor(PL.dist/7)%4]:0,PALS.hero)});
  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
  // quest markers over townsfolk with business
  if(S)for(const n of visibleNpcs()){let mk=null;if(n.id==="wren"&&S.quests.some(q=>qGot(q)>=q.need))mk="#3f8a6e";if(n.id==="aldous"&&S.board.some(q=>q.story!=null))mk="#e0b04a";if(mk){const x=lerp(n.fx,n.x,n.prog)*TS-ox+6,y=n.y*TS-oy-14+Math.sin(frame/10)*2;px(cx,"#1e1610",x-1,y-1,6,10);px(cx,mk,x,y,4,6);px(cx,mk,x,y+7,4,2)}}
@@ -1349,6 +1349,9 @@ const DECOQ=[],ENTQ=[];function render(){cx.imageSmoothingEnabled=false;
  if(mode==="trans"&&TR){const t=TR.t;if(t<18){if((t>>2)%2){cx.fillStyle="rgba(255,255,255,.7)";cx.fillRect(0,0,CW,CH)}}else{const k=(t-18)/28;cx.fillStyle="#000";for(let i=0;i<Math.ceil(CH/16);i++){const w=CW*k;cx.fillRect(i%2?CW-w:0,i*16,w,16)}}}
  drawPlates(ox,oy);drawLmkNames(ox,oy);drawGuide(ox,oy);if(FADE){cx.fillStyle=`rgba(0,0,0,${FADE.t<1?FADE.t:2-FADE.t})`;cx.fillRect(0,0,CW,CH)}}
 const BC={};
+// true when a sprite drawn later (its base below the hero's or companion's feet) would cover them, so it is drawn see-through
+function hidesHero(x,y,w,h,baseW){if(mode==="title"||!S)return false;const cs=[[PL.px,PL.py]];if(S.comp&&Math.hypot(FO.px-PL.px,FO.py-PL.py)>4)cs.push([FO.px,FO.py]);const oy=VIEW_OY,ox=VIEW_OX;
+ for(const [px,py] of cs){if(py+12>baseW)continue;const qx=px-ox,qy=py-oy-9;if(qx+14>x+1&&qx+2<x+w-1&&qy+21>y+1&&qy<y+h-1)return true}return false}
 function drawBld(b,ox,oy){const M=8,T=22;if(!BC[b.kind]){const c=document.createElement("canvas");c.width=b.w*TS+M*2;c.height=b.h*TS+T+2;paintBld(c.getContext("2d"),b,M,T);finishBld(c,b,M,T);BC[b.kind]=c}
  cx.fillStyle="rgba(8,20,4,.16)";{const x0=b.x*TS-ox,y0=b.y*TS-oy,w=b.w*TS,h=b.h*TS;cx.beginPath();cx.moveTo(x0+w,y0+h-30);cx.lineTo(x0+w+12,y0+h-22);cx.lineTo(x0+w+12,y0+h+5);cx.lineTo(x0+6,y0+h+5);cx.lineTo(x0,y0+h);cx.lineTo(x0+w,y0+h);cx.closePath();cx.fill()}
  const x=b.x*TS-ox,y=b.y*TS-oy;cx.drawImage(BC[b.kind],x-M,y-T);
@@ -1453,7 +1456,7 @@ function drawEnt(o,ox,oy){const x=o.x*TS-ox,y=o.y*TS-oy,lock=!canEnter(o.z);
   // a paved forecourt and a soft glow so the gate stands out
   cx.fillStyle="rgba(60,50,40,.28)";cx.beginPath();cx.ellipse(x+8,y+18,30,9,0,0,7);cx.fill();for(let i=-2;i<=2;i++)px(cx,i%2?"#b8ae98":"#a39a84",x+2+i*6+3,y+17,5,3);
   const pulse=.18+Math.sin(frame/18)*.08;cx.fillStyle=lock?`rgba(160,30,40,${pulse})`:`rgba(255,220,120,${pulse})`;cx.beginPath();cx.ellipse(x+8,y+12,22,8,0,0,7);cx.fill();
-  DECOQ.push({y:o.y+.6,f:()=>{cx.drawImage(s,sx,sy);if(lock){px(cx,"#7a4a26",x+1,y+4,14,3);px(cx,"#7a4a26",x+1,y+10,14,3);px(cx,"#4a2e18",x+1,y+6,14,1);px(cx,"#4a2e18",x+1,y+12,14,1)}
+  DECOQ.push({y:o.y+1.35,f:()=>{const fd=hidesHero(sx-ox*0,sy,s.width,s.height,sy+s.height+oy-4);if(fd)cx.globalAlpha=.45;cx.drawImage(s,sx,sy);cx.globalAlpha=1;if(lock){px(cx,"#7a4a26",x+1,y+4,14,3);px(cx,"#7a4a26",x+1,y+10,14,3);px(cx,"#4a2e18",x+1,y+6,14,1);px(cx,"#4a2e18",x+1,y+12,14,1)}
    const q=S&&S.quests.some(q=>q.zone===o.z&&qGot(q)<q.need);if(q){const by=sy-12+Math.sin(frame/10)*2;px(cx,"#1e1610",x+5,by-1,6,12);px(cx,"#e0b04a",x+6,by,4,7);px(cx,"#e0b04a",x+6,by+8,4,2)}}});
   ENTQ.push(o);return}
 
