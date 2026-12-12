@@ -676,6 +676,7 @@ const PALS={
  ivo:{h:"#6a4a8a",s:"#f0c8a0",t:"#4a3a8a",t2:"#2e245e",p:"#2e245e",b:"#1a1410",hat:"wiz"},
  hale:{h:"#3a2a1a",s:"#c89070",t:"#f3e7c6",t2:"#c9b48a",p:"#a01c2e",b:"#4a3420",hat:"hood"},
  bard:{h:"#2a1a10",s:"#c89070",t:"#3f8a6e",t2:"#2a6a50",p:"#c9a040",b:"#2a1f16",hat:"cap"},
+ nell:{h:"#1e1a22",s:"#e0b090",t:"#3f6a4a",t2:"#2a4a34",p:"#4a3a2a",b:"#2a1f16",hat:"cap"},
  widow:{h:"#5a5a5a",s:"#f0c8a0",t:"#4a3a5a",t2:"#2e243a",p:"#2e243a",b:"#1a1410",hat:"hood"}
 };
 const DV=[[0,1],[-1,0],[1,0],[0,-1]];// 0 down 1 left 2 right 3 up
@@ -724,6 +725,22 @@ function charCanvas(P,d,step){let m=CHC.get(P);if(!m){m={};CHC.set(P,m)}const ke
 function drawChar(g,x,y,d,step,P){x=Math.round(x);y=Math.round(y);
  g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(x+8,y+15,5.5,1.8,0,0,7);g.fill();
  const sm=P.small?2:0;g.drawImage(charCanvas(P,d===1?1:d,step),x-1,y-6+sm)}
+// Nell's loot stall: green-and-cream awning on posts, a counter of crates, jars, pelts and bones
+let STALL=null;
+function stallSprite(){if(STALL)return STALL;const W=40,H=50,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),o="#22180f";
+ const P=(col,x,y,w=1,h=1)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+ for(const x of [4,34]){P(o,x-1,8,4,38);P("#7a5232",x,8,2,38);P("#9a6a40",x,8,1,38)}
+ for(let i=0;i<8;i++){const x=i*5;P(o,x,1,5,11);P(i%2?"#efe6cc":"#3f7a4a",x,2,5,8);P(i%2?"#cfc4a6":"#2c5a36",x,8,5,2);P(i%2?"#efe6cc":"#3f7a4a",x+1,10,3,2)}P(o,0,0,W,1);P("#5a9a64",0,2,W,1);
+ P(o,2,34,36,13);P("#8a5a32",3,35,34,4);P("#a8703c",3,35,34,1);P("#6b4422",3,39,34,7);for(const x of [11,20,29])P("#4a2e18",x,39,1,7);
+ P("rgba(0,0,0,.25)",3,47,36,3);
+ // goods on the counter
+ P(o,5,28,8,7);P("#c8a878",6,29,6,5);P("#9a7a52",6,29,6,1);P("#7a5a3a",8,31,2,1);
+ P(o,14,27,5,8);P("#6aa0b8",15,28,3,6);P("#c8e8f4",15,28,1,2);P("#5a3a20",15,27,3,1);
+ P(o,20,30,9,5);P("#a07850",21,31,7,3);P("#c89a68",21,31,7,1);P("#5a3a20",23,32,1,1);P("#5a3a20",26,32,1,1);
+ P(o,30,26,6,9);P("#e8e0cc",31,27,4,1);P("#e8e0cc",32,28,2,6);P("#e8e0cc",31,33,4,1);
+ // a sign plank
+ P(o,12,13,16,7);P("#c9a060",13,14,14,5);P("#5a3a20",15,16,3,1);P("#5a3a20",19,15,2,3);P("#5a3a20",22,16,3,1);
+ return STALL=c}
 // ---------- enemy sprites (vector art pixelated, recoloured per creature)
 const SPRB={},SPR={},SR=48;let sprReady=0;
 function loadSprites(){for(const k in SYMS){const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=SR;const g=c.getContext("2d");g.drawImage(im,0,0,SR,SR);const d=g.getImageData(0,0,SR,SR),a=d.data;
@@ -960,6 +977,8 @@ function buildTown(){const W=30,H=22,m=mkMap("town",W,H,".","town","Quillhaven")
  t[8][12]="S";m.signs[wk(12,8)]="THE ADVENTURERS' GUILD\nContracts posted daily. Ranks from Wood to Mythril.";
  t[19][13]="S";m.signs[wk(13,19)]="QUILLHAVEN\nNorth: the guild. West: temple and forge.\nEast: market and the Drowned Duck. South gate: the realm.";
  t[15][28]="S";m.signs[wk(28,15)]="CELLAR HATCH\nThe Town Cellars. Mind the rats.";t[18][11]="S";m.signs[wk(11,18)]="SEWER GRATE\nThe Town Sewers. Copper rank or a contract.";
+ t[11][17]="c";t[11][18]="c";m.objs.push({k:"stall",x:17,y:11});
+ m.npcs.push(npc("nell","Nell Magpie","nell",17,10,0,0));
  m.npcs.push(npc("ilsa","Captain Ilsa","guard",16,19,0,0),npc("tam","Old Tam","old",8,10,0,3),npc("pip","Pip","kid",20,10,0,3),npc("marrow","Widow Marrow","baker",11,14,0,2),npc("oswin2","Fenwick's steward","merchant",24,10,0,2));
  // each townsperson has an errand circuit: [x, y, facing, wait frames, emote, what they're doing]
  const RT={ilsa:[[16,20,1,360,"!","watching the gate"],[27,10,2,170,"…","checking the east wall"],[18,7,3,150,"…","reporting at the guild"],[13,16,0,130,"!","eyeing the sewer grate"]],
@@ -1051,7 +1070,7 @@ const canEnter=z=>ZN[z].rank<=S.rank||S.quests.some(q=>q.zone===z);
 function mkQuest(){const live=new Set([...S.board,...S.quests].map(q=>q.qid));const ok=Object.values(QS).filter(q=>q.rank<=S.rank+1&&!live.has(q.id)&&!(q.id==="Q042"&&S.won));if(!ok.length)return null;
  const w=ok.map(q=>q.rank===S.rank?4:q.rank===S.rank+1?1:q.rank>=S.rank-1?2:.5);let r=Math.random()*w.reduce((a,b)=>a+b,0),q=ok[0];for(let i=0;i<ok.length;i++){r-=w[i];if(r<=0){q=ok[i];break}}
  return{id:uid(),qid:q.id,title:q.title,rank:q.rank,kind:q.kind,tg:q.tg,need:q.need,got:0,gold:Math.round(q.gold*(.9+Math.random()*.2)),items:q.items,zone:q.zone,gxp:q.gxp,boss:q.kind==="e"&&ZN[q.zone].boss===q.tg,who:pick(POSTERS)}}
-function fresh(){return{uid:1,day:1,lvl:1,xp:0,hp:20,gold:15,rank:0,gxp:0,where:"home",weapon:null,armour:null,acc:null,bag:{I001:2},board:[],quests:[],log:[],fight:null,comp:null,story:0,event:null,kills:{},deaths:0,won:false,poison:0,zkills:{},seen:{},chests:{},pos:{m:"town",x:14,y:19,d:3},steps:0,bossDown:{},rv2:1}}
+function fresh(){return{uid:1,day:1,lvl:1,xp:0,hp:20,gold:15,rank:0,gxp:0,where:"home",weapon:null,armour:null,acc:null,bag:{I001:2},board:[],quests:[],log:[],fight:null,comp:null,story:0,event:null,kills:{},deaths:0,won:false,poison:0,zkills:{},seen:{},chests:{},pos:{m:"town",x:14,y:19,d:3},steps:0,bossDown:{},rv2:1,stall:{day:0,b:{}}}}
 function newGame(){S=fresh();for(const id of ["Q001","Q002","Q004"]){const q=QS[id];S.board.push({id:uid(),qid:id,title:q.title,rank:q.rank,kind:q.kind,tg:q.tg,need:q.need,got:0,gold:q.gold,items:q.items,zone:q.zone,gxp:q.gxp,boss:false,who:pick(POSTERS)})}
  log("You walk through the gates of Quillhaven with 15 gold, two potions and no sword. The guild hall has a notice board, and the notice board has work.");clog=[]}
 function patch(s){const f=fresh();for(const k in f)if(s[k]===undefined)s[k]=f[k];if(!s.pos||!s.pos.m)s.pos=f.pos;if(!s.rv2){if(s.pos.m==="realm"){s.pos.x*=2;s.pos.y*=2}s.rv2=1}return s}
@@ -1335,7 +1354,7 @@ const DECOQ=[],ENTQ=[];function render(){cx.imageSmoothingEnabled=false;
    else if(ch==="~"||ch==="~1"){const w=n=>n==="~"||n==="H"||n==null;if(w(tileAt(tx,ty-1))&&w(tileAt(tx,ty+1))&&w(tileAt(tx-1,ty))&&w(tileAt(tx+1,ty))){const deep2=w(tileAt(tx,ty-2))&&w(tileAt(tx,ty+2))&&w(tileAt(tx-2,ty))&&w(tileAt(tx+2,ty));cx.fillStyle=deep2?"rgba(0,20,60,.26)":"rgba(0,20,60,.13)";cx.fillRect(X,Y,16,16)}}}
   if((ch==="~"||ch==="~1")&&CUR.id==="realm"){const X=tx*TS-ox,Y=ty*TS-oy,lw=n=>n!=null&&n!=="~"&&n!=="H";const [wa]=LIQ[(TH[th]||TH.town).wa]||LIQ.water,foam=shade(wa,.55),deep=shade(wa,-.3);
    if(lw(tileAt(tx,ty-1))){px(cx,deep,X,Y,16,2);px(cx,foam,X,Y+2,16,1)}if(lw(tileAt(tx,ty+1)))px(cx,foam,X,Y+14,16,2);if(lw(tileAt(tx-1,ty)))px(cx,foam,X,Y,2,16);if(lw(tileAt(tx+1,ty)))px(cx,foam,X+14,Y,2,16)}}
- for(const o of CUR.objs){if(o.k==="bld")drawBld(o,ox,oy);else if(o.k==="ent")drawEnt(o,ox,oy)}
+ for(const o of CUR.objs){if(o.k==="bld")drawBld(o,ox,oy);else if(o.k==="ent")drawEnt(o,ox,oy);else if(o.k==="stall"){const sp=stallSprite();cx.drawImage(sp,o.x*TS-ox-4,o.y*TS-oy+16-sp.height+3)}}
  if(CUR.id==="realm")drawTown(ox,oy);
  const list=DECOQ.slice();
  for(const n of visibleNpcs())list.push({y:lerp(n.fy,n.y,n.prog)+.75,f:()=>drawChar(cx,lerp(n.fx,n.x,n.prog)*TS-ox,lerp(n.fy,n.y,n.prog)*TS-oy-3,n.d,n.prog<1?(n.prog<.5?1:0):0,PALS[n.pal])});
@@ -1533,7 +1552,7 @@ function endBattleUI(){$("ebox").classList.remove("on");$("pbox").classList.remo
 function finishBattle(){mode="fade";fade(()=>{endBattleUI();playSong(CUR.mus);save()},()=>{hud();if(S.won&&!S.wonShown){S.wonShown=true;say(["The Ledger Devourer is unmade. Every debt in the realm is settled.","You have won, Wanderer, though the road goes on. The realm is still yours to explore."],"The End?")}})}
 $("box").addEventListener("click",e=>{if(mode!=="battle")return;const b=e.target.closest("[data-c]");if(b){if(b.disabled)return;BT.sel=+b.dataset.c;battleDo(battleCmds()[BT.sel][1]);return}if(BT.phase==="msg")battleA()});
 
-const PLATE={ilsa:["Captain Ilsa","Captain of the Watch"],tam:["Old Tam","Retired ferryman"],pip:["Pip","Town kid"],marrow:["Widow Marrow","Baker"],oswin2:["Corwin","Lord Fenwick's steward"],wren:["Wren","Guild clerk"],brakka:["Brakka","Shieldmaiden · for hire"],ivo:["Ivo","Hedge-wizard · for hire"],hale:["Sister Hale","Healer · for hire"],oswin:["Oswin","Merchant"],hilde:["Hilde","Blacksmith"],bess:["Bess","Innkeeper"],bard:["Lark","Travelling bard"],aldous:["Brother Aldous","Keeper of the Bell"],ennis:["Mother Ennis","Temple healer"]};
+const PLATE={nell:["Nell Magpie","Monster-loot stall"],ilsa:["Captain Ilsa","Captain of the Watch"],tam:["Old Tam","Retired ferryman"],pip:["Pip","Town kid"],marrow:["Widow Marrow","Baker"],oswin2:["Corwin","Lord Fenwick's steward"],wren:["Wren","Guild clerk"],brakka:["Brakka","Shieldmaiden · for hire"],ivo:["Ivo","Hedge-wizard · for hire"],hale:["Sister Hale","Healer · for hire"],oswin:["Oswin","Merchant"],hilde:["Hilde","Blacksmith"],bess:["Bess","Innkeeper"],bard:["Lark","Travelling bard"],aldous:["Brother Aldous","Keeper of the Bell"],ennis:["Mother Ennis","Temple healer"]};
 const ov=$("ov"),og=ov.getContext("2d");
 // ---------- battle backdrops: a painted scene per area, cached by size
 const BBG={};
@@ -1654,6 +1673,7 @@ function talk(n){n.d=[3,2,1,0][PL.d];const W=(PLATE[n.id]||[n.name])[0];
   if(S.story>=STORY.length)return say("The old king sleeps again. The bell rings for you, Wanderer.",W);
   return say("The bell is quiet today. That is a good sign.",W)}
  case"wren":return clerkPanel();
+ case"nell":return say(pick(["Pelts, fangs, scales, ichor. Whatever the beasts drop, Nell Magpie has a jar of it. For a price.","Farming it yourself is cheaper, love. Buying it from me is quicker. Your choice."]),"Nell Magpie",lootPanel);
  case"oswin":return marketPanel();
  case"hilde":return smithPanel();
  case"bess":return innAsk();
@@ -1698,6 +1718,18 @@ function marketPanel(){panel(()=>{const stock=Object.keys(SHOPRANK).filter(k=>SH
 // spare gear sells for a share of its value that grows with your level: 25% at level 1, up to 60% from level 28, never more than Oswin charges
 const spare=k=>(S.bag[k]||0)-([S.weapon,S.armour,S.acc].includes(k)?1:0);
 const gearPrice=k=>Math.max(1,Math.round(IT[k].val*Math.min(.6,.25*(1+S.lvl/20))));
+
+// ---- Nell's loot stall: every monster drop, at four times its value (a 300% mark-up)
+// only loot from zones your guild rank opens, and five of each per day, so farming stays the cheaper road for crafting
+const LOOT_MARK=4,LOOT_DAILY=5;
+let LOOTSRC=null;
+function lootSources(){if(LOOTSRC)return LOOTSRC;LOOTSRC={};for(const e in LOOT)for(const [id] of LOOT[e]){if(!IT[id]||IT[id].t==="l"||SHOPRANK[id]!=null)continue;let rk=9;for(const z in ZN)if(ZN[z].pool.includes(e)||ZN[z].boss===e)rk=Math.min(rk,ZN[z].rank);const L=LOOTSRC[id]||(LOOTSRC[id]={rank:9,from:[]});L.rank=Math.min(L.rank,rk);if(L.from.length<2&&!L.from.includes(EN[e].n))L.from.push(EN[e].n)}return LOOTSRC}
+const lootPrice=k=>Math.max(4,Math.round(IT[k].val*LOOT_MARK));
+function lootLeft(k){if(!S.stall||S.stall.day!==S.day)S.stall={day:S.day,b:{}};return LOOT_DAILY-(S.stall.b[k]||0)}
+function lootPanel(){panel(()=>{const src=lootSources(),ids=Object.keys(src).filter(k=>src[k].rank<=S.rank).sort((a,b)=>IT[a].val-IT[b].val||a.localeCompare(b)),locked=Object.keys(src).filter(k=>src[k].rank>S.rank).length;
+ return{title:"Nell's loot stall",info:`You have <b>${fmt(S.gold)} gp</b>. Everything is four times what Oswin pays for it. Up to ${LOOT_DAILY} of each item a day. Fresh stock each morning.${locked?` ${locked} rarer drops come in as your guild rank opens their zones.`:""}`,empty:"Nell's crates are empty.",
+  rows:ids.map(k=>{const left=lootLeft(k),pr=lootPrice(k),cr=RC.some(r=>r.ing.some(i=>i[0]===k));return{ic:k,l:`${IT[k].n}${has(k)?` · you have ${has(k)}`:""}`,s:`From ${src[k].from.join(", ")}${cr?" · used in crafting":""} · ${left} left today`,r:left>0?`${fmt(pr)} gp`:"Sold out",dis:left<=0||S.gold<pr,
+   fn:()=>{if(lootLeft(k)<=0||S.gold<pr)return"";S.gold-=pr;S.stall.b[k]=(S.stall.b[k]||0)+1;addItem(k,1);log(`Bought a ${IT[k].n} from Nell's stall.`,-pr);sfx("coin");save();return`Bought a ${IT[k].n}.`}}})}})}
 // ---- smith
 function smithPanel(){panel(()=>({title:"Hilde's Forge",info:`Bring the ingredients and the smith's fee. Weapons and armour used as ingredients are melted down. You have <b>${fmt(S.gold)} gp</b>.`,rows:RC.filter(r=>r.rank<=S.rank+1).map(r=>{const ok=r.ing.every(([i,n])=>has(i)>=n)&&S.gold>=r.fee&&r.rank<=S.rank;
  return{ic:r.out,l:IT[r.out].n,s:`${itemTxt(r.out)} · ${r.ing.map(([i,n])=>`<span class="${has(i)>=n?"up":"down"}">${icoTag(i,"sm")}${n}× ${esc(IT[i].n)} (${has(i)})</span>`).join(", ")} · fee ${fmt(r.fee)} gp`,r:r.rank>S.rank?`${RANKS[r.rank][1]} rank`:"Craft",dis:!ok,fn:()=>{S.gold-=r.fee;for(const [i,n] of r.ing)takeItem(i,n);addItem(r.out,1);log(`The blacksmith crafts you a ${IT[r.out].n}.`,-r.fee,"up");sfx("coin");return`Hilde hammers out a ${IT[r.out].n}.`}}})}))}
